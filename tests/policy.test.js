@@ -11,7 +11,7 @@ import {interpretReport} from '../shared/report.js';
 import {buildScanArgv, buildScanCommand, commandContainsPayload} from '../shared/command.js';
 import {describeStatus, isOperational} from '../shared/status.js';
 import {buildReplaySteps, createPassthrough, triggerPressCount} from '../shared/replay.js';
-import {acceleratorsConflict, parseAccelerator} from '../shared/accelerator.js';
+import {acceleratorsConflict, acceleratorsEquivalent, parseAccelerator} from '../shared/accelerator.js';
 import {contextStillValid, decideConfirmation, decideInspection, decideScanResult} from '../shared/decision.js';
 
 test('sha256 matches the platform implementation', () => {
@@ -229,4 +229,7 @@ test('accelerators require a modifier and do not treat empty as a binding', () =
     assert.equal(parseAccelerator('<Control>'), null);
     assert.equal(acceleratorsConflict('<Control>v', '<control>v'), true);
     assert.equal(acceleratorsConflict('<Control>v', '<Control><Shift>v'), false);
+    assert.equal(acceleratorsEquivalent('<Control><Shift>v', '<Shift><Control>v'), true);
+    assert.equal(acceleratorsEquivalent('<Primary>v', '<Control>v'), true);
+    assert.equal(acceleratorsEquivalent('<Control>v', '<Control>c'), false);
 });

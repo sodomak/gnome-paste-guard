@@ -53,3 +53,15 @@ export function acceleratorsConflict(left, right) {
         return false;
     return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
+
+export function acceleratorsEquivalent(left, right) {
+    if (acceleratorsConflict(left, right))
+        return true;
+    const first = parseAccelerator(left);
+    const second = parseAccelerator(right);
+    if (!first || !second || first.key !== second.key)
+        return false;
+    if (first.modifiers.length !== second.modifiers.length)
+        return false;
+    return first.modifiers.every(modifier => second.modifiers.includes(modifier));
+}
