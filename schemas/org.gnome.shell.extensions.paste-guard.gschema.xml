@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.paste-guard"
+          path="/org/gnome/shell/extensions/paste-guard/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Enable protection</summary>
+      <description>When true, configured paste shortcuts are inspected before they are delivered. Shortcuts are not intercepted until at least one shortcut is set.</description>
+    </key>
+    <key name="paste-shortcut" type="as">
+      <default>[]</default>
+      <summary>First paste shortcut</summary>
+      <description>Accelerator inspected before paste. Empty means this shortcut is not intercepted.</description>
+    </key>
+    <key name="paste-alternate-shortcut" type="as">
+      <default>[]</default>
+      <summary>Second paste shortcut</summary>
+      <description>Second accelerator inspected before paste. Empty means this shortcut is not intercepted.</description>
+    </key>
+    <key name="scan-timeout" type="i">
+      <range min="1" max="10"/>
+      <default>3</default>
+      <summary>Scanner timeout in seconds</summary>
+      <description>Parent watchdog for one clipboard scan. Values outside 1 to 10 are clamped by the extension.</description>
+    </key>
+    <key name="suspend-until" type="x">
+      <default>0</default>
+      <summary>Suspend protection until this Unix time</summary>
+      <description>Zero means protection is not suspended. Expiry more than four hours ahead is clamped.</description>
+    </key>
+  </schema>
+</schemalist>

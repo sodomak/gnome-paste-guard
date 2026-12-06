@@ -1,0 +1,12 @@
+node_modules/
+package-lock.json.bak
+dist/
+*.zip
+*.log
+.eslintcache
+gschemas.compiled
+packaging/arch/src/
+packaging/arch/pkg/
+packaging/arch/*.pkg.tar*
+packaging/arch/*.tar.zst
+.isolated-home/

@@ -1,0 +1,9 @@
+{
+  "uuid": "paste-guard@sodomak.github.io",
+  "name": "Paste Guard",
+  "description": "Checks clipboard text locally with Gitleaks before paste shortcuts you configure. Paste Guard reads clipboard text on this computer and does not send clipboard contents anywhere. No paste shortcut is intercepted until you set one.\n\nThis is an unreleased development snapshot, not a stable release.",
+  "shell-version": ["51"],
+  "url": "https://github.com/sodomak/gnome-paste-guard",
+  "gettext-domain": "paste-guard@sodomak.github.io",
+  "settings-schema": "org.gnome.shell.extensions.paste-guard"
+}
