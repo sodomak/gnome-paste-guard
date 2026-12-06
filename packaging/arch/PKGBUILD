@@ -1,0 +1,27 @@
+# Maintainer: Paste Guard contributors
+# This file documents an Arch package layout for the development snapshot.
+# It was not built, installed, or published.
+
+pkgname=gnome-shell-extension-paste-guard
+pkgver=0.1.0dev
+pkgrel=1
+pkgdesc='Development snapshot that checks clipboard text locally before configured paste shortcuts'
+arch=('any')
+url='https://github.com/sodomak/gnome-paste-guard'
+license=('GPL-2.0-or-later')
+depends=('gnome-shell>=1:51' 'gitleaks' 'util-linux')
+source=('extension.js' 'prefs.js' 'metadata.json' 'stylesheet.css')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+    local uuid=paste-guard@sodomak.github.io
+    local dest="$pkgdir/usr/share/gnome-shell/extensions/$uuid"
+    install -Dm644 extension.js "$dest/extension.js"
+    install -Dm644 prefs.js "$dest/prefs.js"
+    install -Dm644 metadata.json "$dest/metadata.json"
+    install -Dm644 stylesheet.css "$dest/stylesheet.css"
+    install -Dm644 schemas/org.gnome.shell.extensions.paste-guard.gschema.xml \
+        "$dest/schemas/org.gnome.shell.extensions.paste-guard.gschema.xml"
+    cp -a shared shell src "$dest/"
+    glib-compile-schemas "$dest/schemas"
+}
