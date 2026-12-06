@@ -1,28 +1,81 @@
-# Install and uninstall
+# Install and configure
 
-This is documentation for an unreleased development snapshot. These steps were not run against a live GNOME session, and the extension was not enabled there. Read [development.md](development.md) and [limitations.md](limitations.md) first. Do not treat a successful install as a finished security check.
+Paste Guard is an unreleased development snapshot for GNOME Shell 51 on Wayland. These steps install it into your user session. [development.md](development.md) records which parts have been tested. [limitations.md](limitations.md) records what a configured shortcut still cannot see.
 
-## Packages
+## 1. Install the dependencies
 
-Install GNOME Shell 51, Gitleaks, and util-linux (`prlimit`). The extension does not bundle Gitleaks.
+The extension does not bundle Gitleaks. `prlimit` comes from util-linux. `scripts/pack.sh` needs `zip` and `glib-compile-schemas`.
 
-## User install
+On Arch Linux:
 
-From a checkout:
+```sh
+sudo pacman -S --needed gitleaks zip glib2
+```
+
+Check the scanner:
+
+```sh
+gitleaks version
+command -v prlimit
+```
+
+## 2. Pack and install the extension
+
+From a checkout of this repository:
 
 ```sh
 scripts/pack.sh
 gnome-extensions install --force dist/paste-guard@sodomak.github.io.shell-extension.zip
 ```
 
-`scripts/pack.sh` builds `dist/paste-guard@sodomak.github.io.shell-extension.zip`. On this GNOME version, `gnome-extensions pack --extra-source` stores extra files by basename, which would break the `shared/`, `shell/`, and `src/` imports, so the script assembles the zip with those directories intact and compiles the schema into it.
+The zip is `dist/paste-guard@sodomak.github.io.shell-extension.zip`. `scripts/pack.sh` keeps the `shared/`, `shell/`, and `src/` directories and compiles the GSettings schema. `gnome-extensions pack --extra-source` on this GNOME version stores extra files by basename, which would break those imports, so the script builds the zip itself.
 
-A Shell restart is how GNOME loads a newly installed extension. That restart was not performed here. After you choose to load it, enable Paste Guard from Extensions and set a shortcut in preferences. Until a shortcut is set, nothing is intercepted. The panel icon remains visible until the status is operational.
+Log out and back in. On Wayland, the Shell loads a newly installed extension at the next login.
+
+## 3. Enable it
+
+```sh
+gnome-extensions enable paste-guard@sodomak.github.io
+```
+
+You can also enable Paste Guard in the Extensions application. With the default settings it still does not intercept a paste: both shortcuts are empty.
+
+## 4. Set the shortcuts
+
+```sh
+gnome-extensions prefs paste-guard@sodomak.github.io
+```
+
+In the Extensions application, open the gear icon on Paste Guard.
+
+| Control | What to do |
+| --- | --- |
+| Check configured paste shortcuts | Leave this on. It is the default. |
+| First paste shortcut | Click **Ctrl+V**, or **Record** and press your own chord. |
+| Second paste shortcut | Click **Ctrl+Shift+V** if you also want the alternate paste. |
+| Record | Press the next shortcut. It must include a modifier. |
+| Clear | Remove that shortcut. |
+| Scanner timeout | Seconds for one check. Default 3, range 1 to 10. |
+| 15 minutes, 1 hour, 4 hours | Suspend interception until that time. |
+| Resume now | End a suspension immediately. |
+
+A shortcut with no modifier is rejected. Suspension cannot be longer than four hours.
+
+## 5. Read the panel icon
+
+A warning icon stays in the top bar until protection is operational. Operational means the switch is on, protection is not suspended, the Gitleaks self-test passed, and every shortcut you saved is registered. The icon is hidden only in that state.
+
+After that, a clean clipboard replays the shortcut with no dialog. A detection shows **Cancel** and **Paste anyway**. **Cancel** is the default. Escape cancels. A failed check shows **Cancel** only, and the paste is not sent.
 
 ## Uninstall
 
-Disable Paste Guard, remove `~/.local/share/gnome-shell/extensions/paste-guard@sodomak.github.io`, and restart the Shell when you are ready for it to drop the extension. Uninstall from a running desktop was not tested. Disabling the extension is synchronous: it drops the grab, clears a pending replay, removes the shortcuts, and stops a scanner process. A key that was already queued can still be delivered.
+```sh
+gnome-extensions disable paste-guard@sodomak.github.io
+rm -rf ~/.local/share/gnome-shell/extensions/paste-guard@sodomak.github.io
+```
+
+Log out and back in so the running Shell drops it. Disable stops a scanner process, drops the keyboard grab, and removes the shortcuts. A key that was already queued can still arrive.
 
 ## System package
 
-[packaging/arch/PKGBUILD](../packaging/arch/PKGBUILD) describes an Arch package layout. It was not built and it was not published.
+[packaging/arch/PKGBUILD](../packaging/arch/PKGBUILD) describes an Arch package layout. It was not built and it was not published. Use the user install above.

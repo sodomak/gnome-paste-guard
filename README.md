@@ -19,12 +19,62 @@ The panel icon is hidden only while protection is operational: enabled, not susp
 
 ## Requirements
 
-- GNOME Shell 51
+- GNOME Shell 51 on Wayland
 - Gitleaks on `PATH`
 - `prlimit` from util-linux
+- `zip` and `glib-compile-schemas`, used by `scripts/pack.sh`
+
+On Arch Linux:
+
+```sh
+sudo pacman -S --needed gitleaks zip glib2
+```
+
+GNOME Shell and util-linux are already part of a GNOME install.
+
+## Install
+
+From a checkout of this repository:
+
+```sh
+scripts/pack.sh
+gnome-extensions install --force dist/paste-guard@sodomak.github.io.shell-extension.zip
+```
+
+Log out and back in so the Shell loads the new extension. On Wayland, a Shell restart from the keyboard does not reload extensions. Then enable it:
+
+```sh
+gnome-extensions enable paste-guard@sodomak.github.io
+```
+
+The same switch is in the Extensions application. Enabling it does not intercept a paste until you set a shortcut.
+
+## Configure
+
+Open the preferences:
+
+```sh
+gnome-extensions prefs paste-guard@sodomak.github.io
+```
+
+In the Extensions application, use the gear icon on Paste Guard.
+
+- **Check configured paste shortcuts** is on by default. Leave it on.
+- On **First paste shortcut**, click **Ctrl+V**. On **Second paste shortcut**, click **Ctrl+Shift+V**. **Record** captures another chord that includes a modifier. **Clear** removes that shortcut. Until one of these is set, nothing is intercepted.
+- **Scanner timeout** is 3 seconds. The allowed range is 1 to 10.
+- **15 minutes**, **1 hour**, and **4 hours** suspend interception until that time. **Resume now** turns it back on. Four hours is the maximum.
+
+The warning icon in the top bar stays visible while protection is off, suspended, still starting, or not fully registered. It disappears only when the self-test has passed and every shortcut you set is registered. A clean paste then goes through with no dialog. A detection shows **Cancel** and **Paste anyway**. **Cancel** is the default, and Escape cancels too.
+
+## Uninstall
+
+```sh
+gnome-extensions disable paste-guard@sodomak.github.io
+rm -rf ~/.local/share/gnome-shell/extensions/paste-guard@sodomak.github.io
+```
+
+Log out and back in afterward. More detail is in [docs/install.md](docs/install.md).
 
 ## Layout
 
-Shared decisions live in `shared/` and can be tested with Node. The GNOME Shell process uses `extension.js`, `shell/`, and `src/scanner.js`. Preferences use `prefs.js` in a separate process.
-
-Install notes are in [docs/install.md](docs/install.md). They are documentation for this snapshot; the author did not install or enable the extension in a live session.
+Shared decisions live in `shared/` and can be tested with Node. The GNOME Shell process uses `extension.js`, `shell/`, and `src/scanner.js`. Preferences use `prefs.js` in a separate process. The longer install notes are in [docs/install.md](docs/install.md).
