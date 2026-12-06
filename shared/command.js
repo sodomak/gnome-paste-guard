@@ -33,6 +33,7 @@ export function minimalEnvironment(homeDirectory) {
         'PATH=/usr/bin:/bin',
         'LANG=C.UTF-8',
         'LC_ALL=C.UTF-8',
+        'GOMAXPROCS=2',
         `HOME=${homeDirectory}`,
         `TMPDIR=${homeDirectory}`,
     ];

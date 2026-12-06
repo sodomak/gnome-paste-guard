@@ -8,13 +8,19 @@ export default [
         ],
     },
     {
-        files: ['**/*.js'],
+        files: ['**/*.js', '**/*.gjs'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',
             globals: {
                 console: 'readonly',
                 global: 'readonly',
+                Buffer: 'readonly',
+                setTimeout: 'readonly',
+                TextEncoder: 'readonly',
+                TextDecoder: 'readonly',
+                print: 'readonly',
+                printerr: 'readonly',
             },
         },
         rules: {

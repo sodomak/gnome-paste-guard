@@ -15,7 +15,7 @@ function walk(directory) {
         const full = path.join(directory, entry);
         if (statSync(full).isDirectory())
             files.push(...walk(full));
-        else if (full.endsWith('.js'))
+        else if (full.endsWith('.js') || full.endsWith('.gjs'))
             files.push(full);
     }
     return files;
