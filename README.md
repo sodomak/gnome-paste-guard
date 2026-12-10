@@ -24,6 +24,11 @@ The panel icon is hidden only while protection is operational: enabled, not susp
 - `prlimit` from util-linux
 - `zip` and `glib-compile-schemas`, used by `scripts/pack.sh`
 
+The current development snapshot was revalidated with GNOME Shell 51.2,
+Mutter 51.2, GJS 1.90.2, GLib 2.90.2, and GTK 4.24.2. The metadata declares
+Shell major version `51`, so it covers 51.x releases. End-to-end paste into a
+real client is still unverified; see [docs/development.md](docs/development.md).
+
 On Arch Linux:
 
 ```sh

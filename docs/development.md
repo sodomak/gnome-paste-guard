@@ -4,6 +4,11 @@ This snapshot is not production-ready. The notes below separate checks that were
 
 ## Verified locally
 
+The December 10 revalidation used the installed GNOME Shell 51.2, Mutter
+51.2, GJS 1.90.2, GLib 2.90.2, and GTK 4.24.2 packages. Gitleaks remained
+8.30.1. The extension metadata continues to declare Shell major version
+`51`, which is the GNOME extension compatibility convention for 51.x.
+
 Policy decisions, MIME classification, report interpretation, protection status, accelerator parsing, and the one-shot replay guard are covered by Node tests. Those tests do not start GNOME Shell.
 
 The Node checks against the installed Gitleaks 8.30.1 binary showed:
@@ -12,13 +17,30 @@ The Node checks against the installed Gitleaks 8.30.1 binary showed:
 - The issue 2328 fixture with a 125000-byte prefix and no leading newline is reported clean. The same bytes with one leading newline are reported as `github-pat`. The wrapper always sends that extra newline, and only to the scanner.
 - `gitleaks --timeout 1` left a process blocked on open standard input alive for more than a second. The extension's parent watchdog is what stops a scan.
 
-The GJS scanner tests, using Gio subprocesses and the same synthetic fixtures, passed after the address-space limit was set to 3 GiB. A smaller limit aborted this Go runtime before it scanned. On that run, the ordinary text sample completed in about 23 ms. That number is scanner time only. It is not the time from a keypress to a paste.
+The GJS scanner tests, using Gio subprocesses and the same synthetic fixtures, passed after the address-space limit was set to 3 GiB. A smaller limit aborted this Go runtime before it scanned. Across the 51.2 revalidation runs, the ordinary text sample completed in about 24 to 33 ms. Those numbers are scanner time only. They are not the time from a keypress to a paste.
 
 ESLint completed without findings. A Gitleaks scan of the working tree reported no leaks. The private-key header and the test token are assembled at runtime so the source does not contain those strings.
 
 `scripts/pack.sh` produces a zip whose root contains `metadata.json`, `extension.js`, and the `shared/`, `shell/`, and `src/` directories. A `gnome-extensions install` into a private data directory, with a private runtime directory, unpacked that layout. That command did not use the live session bus.
 
-A private `dbus-run-session` then ran `gnome-shell --headless --wayland` (GNOME Shell and Mutter 51.1) with its own home, config, data, and runtime directories. The packed extension was enabled only in that session. `gnome-extensions info` reported Paste Guard enabled and `ACTIVE`, and the shell log from that run had no JavaScript exception. The live `org.gnome.shell enabled-extensions` value was the same before and after. The headless Shell did contact logind and GDM while it started. It used its own Wayland socket. No paste shortcut was configured, so the run did not read a clipboard, open the confirmation dialog, or replay a key.
+A required-API probe against the 51.2 typelibs confirmed the Clutter actor,
+context, backend, seat, and virtual-input methods; Meta selection and
+keybinding methods; St clipboard methods; Shell action modes; and Gio
+subprocess support. Mutter 51.2 removed the old top-level
+`Clutter.get_default_seat()` helper. Paste Guard now obtains the seat through
+the stage's Clutter context and backend, while retaining the old helper as a
+fallback for earlier 51.x builds.
+
+A separate preferences API probe confirmed the Adwaita preferences page,
+group, switch, spin, and action-row APIs and the GTK shortcut-capture APIs
+used by `prefs.js` against GTK 4.24.2.
+
+A private `dbus-run-session` then ran `gnome-shell --headless --wayland` (GNOME Shell and Mutter 51.2) with its own home, config, data, and runtime directories. The packed extension was enabled only in that session. `gnome-extensions info` reported Paste Guard enabled and `ACTIVE`, and the shell log from that run had no JavaScript exception. The live `org.gnome.shell enabled-extensions` value was the same before and after. The headless Shell did contact logind and GDM while it started. It used its own Wayland socket. GPU, portal, accessibility, and service warnings caused by the isolated environment were present and did not stop the extension from loading. No paste shortcut was configured, so the run did not read a clipboard, open the confirmation dialog, or replay a key.
+
+The desktop Shell process that was running during revalidation had started
+before the package upgrade. It was not treated as a Shell 51.2 runtime test.
+A logout and login, or a reboot, is required before deploying into the
+updated live session.
 
 ## Not verified
 

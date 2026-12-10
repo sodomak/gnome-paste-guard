@@ -595,7 +595,10 @@ export function createController() {
             });
             Main.layoutManager.uiGroup.add_child(barrier);
             try {
-                virtualDevice = Clutter.get_default_seat().create_virtual_device(
+                const seat = typeof Clutter.get_default_seat === 'function'
+                    ? Clutter.get_default_seat()
+                    : global.stage.get_context().get_backend().get_default_seat();
+                virtualDevice = seat.create_virtual_device(
                     Clutter.InputDeviceType.KEYBOARD_DEVICE);
             } catch {
                 virtualDevice = null;
