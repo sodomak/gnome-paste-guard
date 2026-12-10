@@ -2,13 +2,25 @@
 
 These are properties of this snapshot, not temporary wording.
 
-## Replay is not atomic
+## Approved paste chord
 
-Bindings stay registered while protection is enabled. A one-shot `filter-keybinding` handler lets a single matching accelerator through to the focused client, and the extension queues that chord with a virtual keyboard in the same turn. The filter sees the binding name, not the input event, so a physical chord already queued can consume the pass-through. The keyboard grab during the check makes that window smaller. It does not close it. If that happens, the physical chord is delivered without a new scan, and the synthetic chord is dropped instead of being scanned again.
+After a paste is approved, Paste Guard sends `Shift+Insert` with a virtual
+keyboard instead of repeating the configured trigger. Repeating `Ctrl+V` would
+activate the same global binding again and Mutter would consume it before the
+focused client received it. `Shift+Insert` is therefore reserved and cannot be
+configured as an intercepted trigger.
+
+Paste Guard waits up to 500 ms for physical Control, Alt, and Super modifiers to
+be released before sending `Shift+Insert`. Holding one longer cancels the paste.
+Most Linux text controls treat `Shift+Insert` as paste, but an application can
+choose not to support it.
 
 Autorepeat is ignored. A shortcut pressed while a check is already running is consumed and not forwarded. Disable, lock, and settings changes cancel the check and do not queue a replay. A replay that was already queued can still arrive. That is the paste that was approved.
 
-Modifier state is read with `global.get_pointer()` when that call works. Modifiers that are already down are not pressed again. The Clutter keymap getter for the modifier mask is not available to extensions on this Shell, so a failed pointer query falls back to pressing and releasing the whole chord.
+Modifier state is read with `global.get_pointer()` when that call works. A
+physical Shift that is already down is not pressed again. If the pointer query
+fails, Paste Guard treats the modifiers as released and sends the complete
+`Shift+Insert` chord.
 
 ## The destination inside a window is unknown
 
@@ -34,7 +46,13 @@ The enable-time self-test scans a synthetic private-key block built at runtime. 
 
 ## Status
 
-Enabled means the switch is on. Operational means the self-test passed, protection is not suspended, at least one shortcut is configured, and each configured shortcut is registered, free of a string conflict with the checked system keybindings, and confirmed with `get_keybinding_action()`. Until that confirmation succeeds, the panel shows a degraded state even if the binding was added. The confirmation probe sends the shortcut's key without modifiers while a grab is held. It can fail open from the status point of view: the binding may still be registered, and text paste is still checked, but the icon does not claim success.
+Enabled means the switch is on. Operational means the self-test passed,
+protection is not suspended, at least one shortcut is configured, and
+`addKeybinding()` returned a nonzero action for every configured shortcut with
+no string conflict among the checked system keybindings. An earlier synthetic
+`get_keybinding_action()` probe produced false degraded status on Mutter 51.2
+even while the shortcut was demonstrably intercepted, so registration itself is
+now authoritative.
 
 Suspension removes the bindings until the saved time, at most four hours ahead, so paste works and the panel says protection is suspended.
 

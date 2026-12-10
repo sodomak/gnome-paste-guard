@@ -45,20 +45,34 @@ self-test run in a transient user service passed after this change.
 
 A private `dbus-run-session` then ran `gnome-shell --headless --wayland` (GNOME Shell and Mutter 51.2) with its own home, config, data, and runtime directories. The packed extension was enabled only in that session. `gnome-extensions info` reported Paste Guard enabled and `ACTIVE`, and the shell log from that run had no JavaScript exception. The live `org.gnome.shell enabled-extensions` value was the same before and after. The headless Shell did contact logind and GDM while it started. It used its own Wayland socket. GPU, portal, accessibility, and service warnings caused by the isolated environment were present and did not stop the extension from loading. No paste shortcut was configured, so the run did not read a clipboard, open the confirmation dialog, or replay a key.
 
-The desktop Shell process that was running during revalidation had started
-before the package upgrade. It was not treated as a Shell 51.2 runtime test.
-A logout and login, or a reboot, is required before deploying into the
-updated live session.
+The first configured clean paste in the updated live session exposed a replay
+bug: the same global binding remained registered and consumed the synthetic
+shortcut, so the focused text editor received nothing. A second live attempt
+proved that removing the binding immediately before injection still did not
+make Mutter deliver the repeated chord. Approved pastes now use the separate
+Linux paste chord `Shift+Insert`; the configured trigger remains registered and
+cannot consume it. The revised path still requires a live client retest.
+
+Reinstalling the zip in the same session does not load revised JavaScript: Shell
+51.2 retains the old ES module after disable, enable, and reset. Its advertised
+`ReloadExtension` D-Bus method returns `NotSupported`, so loading a revision
+used to require the next login. The package now assigns runtime code a
+content-derived module path, while the root extension reads that path from the
+installed metadata on each enable. In the isolated Shell 51.2 test, the original
+runtime directory was removed, metadata was changed to a new valid path, and
+disable/enable loaded the replacement with the extension still `ACTIVE`.
+Loading this root loader for the first time still requires a new Shell process.
 
 ## Not verified
 
-- A configured shortcut intercepted in the headless Shell, or in the live session
-- Replay into a real Wayland client or an XWayland client
+- The revised replay into a real Wayland client or an XWayland client
 - The confirmation dialog, Cancel, Escape, and Paste anyway
 - Clipboard transfer through Mutter, including a cap, a timeout, and mixed text and image offers
-- The shortcut-confirmation probe (`get_keybinding_action()`)
 - Time from the shortcut to the replayed key
 - Uninstall or disable from the running desktop
 - Upgrade behavior of a Gitleaks build other than 8.30.1
 
-Until those are run, end-to-end interception is an assumption, including the residual race described in [limitations.md](limitations.md). The panel is specified to stay visible unless every operational condition is true, which is covered by the status unit tests and not by a live paste.
+Until those are run, end-to-end interception is an assumption, subject to the
+constraints in [limitations.md](limitations.md). The panel is specified to stay
+visible unless every operational condition is true, which is covered by the
+status unit tests and not by a live paste.

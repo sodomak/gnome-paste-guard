@@ -7,40 +7,6 @@ const MODIFIER_KEYS = {
     super: 'Super_L',
 };
 
-export function createPassthrough() {
-    let armed = null;
-    let dropHandler = false;
-    return {
-        arm(name) {
-            armed = name;
-            dropHandler = true;
-        },
-        clear() {
-            armed = null;
-            dropHandler = false;
-        },
-        filter(name) {
-            if (armed !== null && armed === name) {
-                armed = null;
-                return true;
-            }
-            return false;
-        },
-        takeHandler() {
-            if (!dropHandler)
-                return false;
-            dropHandler = false;
-            return true;
-        },
-        releaseHandlerDrop() {
-            dropHandler = false;
-        },
-        isArmed() {
-            return armed !== null;
-        },
-    };
-}
-
 export function buildReplaySteps({modifiers, key, heldModifiers = []}) {
     const held = new Set(heldModifiers);
     const toPress = modifiers.filter(modifier => !held.has(modifier));

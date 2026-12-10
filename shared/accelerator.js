@@ -18,6 +18,8 @@ const NAMED_KEYS = new Set([
     'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
 ]);
 
+export const REPLAY_ACCELERATOR = '<Shift>Insert';
+
 export function parseAccelerator(accelerator) {
     if (typeof accelerator !== 'string')
         return null;
@@ -64,4 +66,8 @@ export function acceleratorsEquivalent(left, right) {
     if (first.modifiers.length !== second.modifiers.length)
         return false;
     return first.modifiers.every(modifier => second.modifiers.includes(modifier));
+}
+
+export function isReservedReplayAccelerator(accelerator) {
+    return acceleratorsEquivalent(accelerator, REPLAY_ACCELERATOR);
 }

@@ -10,8 +10,13 @@ import {classifyMime, classifyOffers} from '../shared/mime.js';
 import {interpretReport} from '../shared/report.js';
 import {buildScanArgv, buildScanCommand, commandContainsPayload} from '../shared/command.js';
 import {describeStatus, isOperational} from '../shared/status.js';
-import {buildReplaySteps, createPassthrough, triggerPressCount} from '../shared/replay.js';
-import {acceleratorsConflict, acceleratorsEquivalent, parseAccelerator} from '../shared/accelerator.js';
+import {buildReplaySteps, triggerPressCount} from '../shared/replay.js';
+import {
+    acceleratorsConflict,
+    acceleratorsEquivalent,
+    isReservedReplayAccelerator,
+    parseAccelerator,
+} from '../shared/accelerator.js';
 import {contextStillValid, decideConfirmation, decideInspection, decideScanResult} from '../shared/decision.js';
 
 test('sha256 matches the platform implementation', () => {
@@ -187,7 +192,7 @@ test('protection status is operational only when interception is real', () => {
     }).reason, 'shortcut-conflict');
 });
 
-test('replay passes one trigger press and drops a second handler call', () => {
+test('replay emits one trigger press and preserves held modifiers', () => {
     const steps = buildReplaySteps({
         modifiers: ['control', 'shift'],
         key: 'v',
@@ -203,18 +208,13 @@ test('replay passes one trigger press and drops a second handler call', () => {
     assert.deepEqual(full[0], {key: 'Control_L', phase: 'press', trigger: false});
     assert.equal(full.at(-1).key, 'Control_L');
 
-    const guard = createPassthrough();
-    guard.arm('paste-shortcut');
-    assert.equal(guard.filter('paste-alternate-shortcut'), false);
-    assert.equal(guard.isArmed(), true);
-    assert.equal(guard.filter('paste-shortcut'), true);
-    assert.equal(guard.filter('paste-shortcut'), false);
-    assert.equal(guard.takeHandler(), true);
-    assert.equal(guard.takeHandler(), false);
-    guard.arm('paste-shortcut');
-    guard.clear();
-    assert.equal(guard.filter('paste-shortcut'), false);
-    assert.equal(guard.takeHandler(), false);
+    const paste = buildReplaySteps({modifiers: ['shift'], key: 'Insert'});
+    assert.deepEqual(paste, [
+        {key: 'Shift_L', phase: 'press', trigger: false},
+        {key: 'Insert', phase: 'press', trigger: true},
+        {key: 'Insert', phase: 'release', trigger: true},
+        {key: 'Shift_L', phase: 'release', trigger: false},
+    ]);
 });
 
 test('accelerators require a modifier and do not treat empty as a binding', () => {
@@ -232,4 +232,7 @@ test('accelerators require a modifier and do not treat empty as a binding', () =
     assert.equal(acceleratorsEquivalent('<Control><Shift>v', '<Shift><Control>v'), true);
     assert.equal(acceleratorsEquivalent('<Primary>v', '<Control>v'), true);
     assert.equal(acceleratorsEquivalent('<Control>v', '<Control>c'), false);
+    assert.equal(isReservedReplayAccelerator('<Shift>Insert'), true);
+    assert.equal(isReservedReplayAccelerator('<SHIFT>Insert'), true);
+    assert.equal(isReservedReplayAccelerator('<Control>v'), false);
 });

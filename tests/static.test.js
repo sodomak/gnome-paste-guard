@@ -65,3 +65,13 @@ test('scanner does not apply a process limit to the whole desktop user', () => {
     const scanner = readFileSync(path.join(ROOT, 'src/scanner.js'), 'utf8');
     assert.doesNotMatch(scanner, /--nproc|RLIMIT_NPROC|PRLIMIT_NPROC/);
 });
+
+test('approved paste uses a separate chord instead of replaying its trigger', () => {
+    const controller = readFileSync(path.join(ROOT, 'shell/controller.js'), 'utf8');
+    const keyReplay = readFileSync(path.join(ROOT, 'shell/keyReplay.js'), 'utf8');
+    assert.match(controller, /queuePaste\(virtualDevice\)/);
+    assert.doesNotMatch(controller, /removeKeybinding\(op\.name\)|queueReplay/);
+    assert.doesNotMatch(controller, /filter-keybinding/);
+    assert.match(keyReplay, /modifiers:\s*\['shift'\]/);
+    assert.match(keyReplay, /key:\s*'Insert'/);
+});

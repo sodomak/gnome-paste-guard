@@ -32,4 +32,6 @@ The extension trusts the GNOME Shell process it runs in and the `gitleaks` and `
 
 Text is pasted only after a clean report for every textual offer, or after an explicit Paste anyway for one detection of those same bytes. Images, audio, video, and the known file offers pass through only when no textual or unknown offer is present. Any other uncertainty cancels the paste.
 
-Operational status is separate from the enabled switch. The panel icon stays visible until the self-test has passed and every configured shortcut is registered and confirmed.
+Operational status is separate from the enabled switch. The panel icon stays
+visible until the self-test has passed and every configured shortcut has been
+accepted by Shell's keybinding registration API.

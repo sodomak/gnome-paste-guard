@@ -4,12 +4,13 @@ Paste Guard is an unreleased development snapshot for GNOME Shell 51 on Wayland.
 
 ## 1. Install the dependencies
 
-The extension does not bundle Gitleaks. `prlimit` comes from util-linux. `scripts/pack.sh` needs `zip` and `glib-compile-schemas`.
+The extension does not bundle Gitleaks. `prlimit` comes from util-linux.
+`scripts/pack.sh` needs Python, `zip`, and `glib-compile-schemas`.
 
 On Arch Linux:
 
 ```sh
-sudo pacman -S --needed gitleaks zip glib2
+sudo pacman -S --needed gitleaks python zip glib2
 ```
 
 Check the scanner:
@@ -30,7 +31,22 @@ gnome-extensions install --force dist/paste-guard@sodomak.github.io.shell-extens
 
 The zip is `dist/paste-guard@sodomak.github.io.shell-extension.zip`. `scripts/pack.sh` keeps the `shared/`, `shell/`, and `src/` directories and compiles the GSettings schema. `gnome-extensions pack --extra-source` on this GNOME version stores extra files by basename, which would break those imports, so the script builds the zip itself.
 
-Log out and back in. On Wayland, the Shell loads a newly installed extension at the next login.
+Log out and back in after the first installation, or when upgrading from a build
+that predates the versioned runtime loader. GNOME Shell 51.2 does not reload an
+already imported root module; its advertised `ReloadExtension` D-Bus method
+returns `NotSupported`.
+
+Once the versioned loader has run in a session, later development builds can be
+loaded without another logout:
+
+```sh
+gnome-extensions disable paste-guard@sodomak.github.io
+gnome-extensions install --force dist/paste-guard@sodomak.github.io.shell-extension.zip
+gnome-extensions enable paste-guard@sodomak.github.io
+```
+
+The package assigns changed runtime code a new module path. Disable before
+replacing files so no scan is using the old path.
 
 ## 3. Enable it
 
@@ -59,7 +75,9 @@ In the Extensions application, open the gear icon on Paste Guard.
 | 15 minutes, 1 hour, 4 hours | Suspend interception until that time. |
 | Resume now | End a suspension immediately. |
 
-A shortcut with no modifier is rejected. Suspension cannot be longer than four hours.
+A shortcut with no modifier is rejected. `Shift+Insert` is reserved for
+delivering an approved paste and cannot be recorded as a trigger. Suspension
+cannot be longer than four hours.
 
 ## 5. Read the panel icon
 

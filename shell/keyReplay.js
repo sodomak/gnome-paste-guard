@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 
 import {buildReplaySteps} from '../shared/replay.js';
 
-export function keyvalFor(name) {
+function keyvalFor(name) {
     if (typeof name !== 'string' || name.length === 0)
         return null;
     const symbol = Clutter[`KEY_${name}`];
@@ -31,28 +31,20 @@ export function heldModifiers() {
     }
 }
 
-export function modifierMask(modifiers) {
-    let mask = 0;
-    for (const modifier of modifiers ?? []) {
-        if (modifier === 'control')
-            mask |= Clutter.ModifierType.CONTROL_MASK;
-        else if (modifier === 'shift')
-            mask |= Clutter.ModifierType.SHIFT_MASK;
-        else if (modifier === 'alt')
-            mask |= Clutter.ModifierType.MOD1_MASK;
-        else if (modifier === 'super')
-            mask |= Clutter.ModifierType.SUPER_MASK | Clutter.ModifierType.MOD4_MASK;
-    }
-    return mask;
+export function pasteModifiersReleased() {
+    return heldModifiers().every(modifier => modifier === 'shift');
 }
 
-export function queueReplay(device, parsed) {
-    if (!device || !parsed)
+export function queuePaste(device) {
+    if (!device)
+        return false;
+    const held = heldModifiers();
+    if (held.some(modifier => modifier !== 'shift'))
         return false;
     const steps = buildReplaySteps({
-        modifiers: parsed.modifiers,
-        key: parsed.key,
-        heldModifiers: heldModifiers(),
+        modifiers: ['shift'],
+        key: 'Insert',
+        heldModifiers: held,
     });
     let time = GLib.get_monotonic_time();
     for (const step of steps) {

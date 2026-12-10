@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 npm test
 npx eslint .
+scripts/check-package.sh
 if command -v gitleaks >/dev/null 2>&1; then
     gitleaks detect --no-banner --redact=100 --exit-code 1 --no-git --source .
 fi

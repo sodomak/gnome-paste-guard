@@ -8,6 +8,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {isReservedReplayAccelerator} from './shared/accelerator.js';
 import {clampSuspendUntil, clampTimeoutSeconds} from './shared/limits.js';
 import {runScannerSelfTest} from './src/scanner.js';
 
@@ -183,6 +184,10 @@ export default class PasteGuardPreferences extends ExtensionPreferences {
             const accelerator = Gtk.accelerator_name(keyval, mask);
             if (!accelerator) {
                 this._restoreShortcutSubtitle(settings, key, row);
+                return Gdk.EVENT_STOP;
+            }
+            if (isReservedReplayAccelerator(accelerator)) {
+                row.set_subtitle(_('Nothing was saved. Shift+Insert is reserved for approved pastes.'));
                 return Gdk.EVENT_STOP;
             }
             settings.set_strv(key, [accelerator]);

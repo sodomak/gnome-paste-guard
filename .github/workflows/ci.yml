@@ -33,5 +33,7 @@ jobs:
         run: npm test
       - name: Lint
         run: npx eslint .
+      - name: Package
+        run: scripts/check-package.sh
       - name: Scan repository
         run: gitleaks detect --no-banner --redact=100 --exit-code 1 --source .
