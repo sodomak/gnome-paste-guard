@@ -7,7 +7,6 @@ import {buildScanCommand, minimalEnvironment} from '../shared/command.js';
 import {
     PRLIMIT_AS_BYTES,
     PRLIMIT_CPU_SECONDS,
-    PRLIMIT_NPROC,
     STDERR_CAP_BYTES,
     STDOUT_CAP_BYTES,
     TEXT_CAP_BYTES,
@@ -224,7 +223,6 @@ function runLimited(input, argv, prlimit, timeoutSeconds, timeoutOverride) {
                     `--pid=${pid}`,
                     `--as=${PRLIMIT_AS_BYTES}`,
                     `--cpu=${PRLIMIT_CPU_SECONDS}`,
-                    `--nproc=${PRLIMIT_NPROC}`,
                 ],
                 Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE);
             limiter.wait_check_async(null, (source, result) => {

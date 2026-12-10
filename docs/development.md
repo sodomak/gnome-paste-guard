@@ -35,6 +35,14 @@ A separate preferences API probe confirmed the Adwaita preferences page,
 group, switch, spin, and action-row APIs and the GTK shortcut-capture APIs
 used by `prefs.js` against GTK 4.24.2.
 
+The first live self-test after the upgrade exposed a resource-limit bug:
+`RLIMIT_NPROC=64` was applied to the entire desktop user, not just Gitleaks.
+In the user service manager, Go aborted with `pthread_create failed` because
+the account already had more processes and threads than that limit. The
+per-user process limit was removed. The address-space and CPU limits,
+`GOMAXPROCS=2`, input and output caps, and parent watchdog remain. A scanner
+self-test run in a transient user service passed after this change.
+
 A private `dbus-run-session` then ran `gnome-shell --headless --wayland` (GNOME Shell and Mutter 51.2) with its own home, config, data, and runtime directories. The packed extension was enabled only in that session. `gnome-extensions info` reported Paste Guard enabled and `ACTIVE`, and the shell log from that run had no JavaScript exception. The live `org.gnome.shell enabled-extensions` value was the same before and after. The headless Shell did contact logind and GDM while it started. It used its own Wayland socket. GPU, portal, accessibility, and service warnings caused by the isolated environment were present and did not stop the extension from loading. No paste shortcut was configured, so the run did not read a clipboard, open the confirmation dialog, or replay a key.
 
 The desktop Shell process that was running during revalidation had started

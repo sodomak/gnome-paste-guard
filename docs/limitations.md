@@ -28,7 +28,7 @@ Gitleaks issue 2328 is a false negative: a long first line whose later chunk sta
 
 Rule names that match a short safe pattern are the only scanner fields kept. Match text, secrets, fingerprints, and descriptions are discarded. There is no custom rule config, baseline, or allow list.
 
-The child address-space limit is 3 GiB. Smaller limits aborted this Go runtime before it could scan. CPU time is limited to 15 seconds and the process count to 64. If `prlimit` cannot attach while the process still exists, the scan fails. Standard output is capped at 1 MiB. These limits are not a sandbox.
+The child address-space limit is 3 GiB. Smaller limits aborted this Go runtime before it could scan. CPU time is limited to 15 seconds. Paste Guard does not set `RLIMIT_NPROC`: Linux applies that limit to the whole real user, so a value low enough to constrain one scanner can prevent Go from creating threads when the desktop user already has many processes. Go is instead started with `GOMAXPROCS=2`. If `prlimit` cannot attach the address-space and CPU limits while the process still exists, the scan fails. Standard output is capped at 1 MiB. These limits are not a sandbox.
 
 The enable-time self-test scans a synthetic private-key block built at runtime. If that does not report `private-key`, text paste fails closed. Known non-text clipboards can still pass through.
 

@@ -136,7 +136,9 @@ export default class PasteGuardPreferences extends ExtensionPreferences {
         const row = new Adw.ActionRow({title});
         const refresh = () => {
             const values = settings.get_strv(key);
-            row.set_subtitle(values.length > 0 ? values[0] : _('Not set'));
+            row.set_subtitle(values.length > 0
+                ? GLib.markup_escape_text(values[0], -1)
+                : _('Not set'));
         };
         settings.connect(`changed::${key}`, refresh);
         refresh();
@@ -191,6 +193,8 @@ export default class PasteGuardPreferences extends ExtensionPreferences {
 
     _restoreShortcutSubtitle(settings, key, row) {
         const values = settings.get_strv(key);
-        row.set_subtitle(values.length > 0 ? values[0] : _('Not set'));
+        row.set_subtitle(values.length > 0
+            ? GLib.markup_escape_text(values[0], -1)
+            : _('Not set'));
     }
 }

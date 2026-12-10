@@ -11,7 +11,6 @@ export const TIMEOUT_DEFAULT_SECONDS = 3;
 export const SUSPEND_MAX_SECONDS = 4 * 60 * 60;
 export const PRLIMIT_AS_BYTES = 3 * 1024 * 1024 * 1024;
 export const PRLIMIT_CPU_SECONDS = 15;
-export const PRLIMIT_NPROC = 64;
 export const REPLAY_DROP_MS = 50;
 
 export function clampTimeoutSeconds(value) {

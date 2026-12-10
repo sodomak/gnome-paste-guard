@@ -60,3 +60,8 @@ test('extension code does not reference network clients or clipboard logging hel
             assert.match(text, /--report-path',\s*'-'|--report-path",\s*"-"/);
     }
 });
+
+test('scanner does not apply a process limit to the whole desktop user', () => {
+    const scanner = readFileSync(path.join(ROOT, 'src/scanner.js'), 'utf8');
+    assert.doesNotMatch(scanner, /--nproc|RLIMIT_NPROC|PRLIMIT_NPROC/);
+});
