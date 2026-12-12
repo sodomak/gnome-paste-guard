@@ -4,14 +4,16 @@ These steps install Paste Guard into a GNOME Shell 51 session on Wayland. [limit
 
 ## 1. Install the dependencies
 
-The extension does not bundle Gitleaks. `prlimit` comes from util-linux.
-`scripts/pack.sh` needs Python, `zip`, and `glib-compile-schemas`.
+The running extension needs `gitleaks` on `PATH`. `prlimit` comes from util-linux and is already present on a GNOME system. Packing a zip from a checkout also needs Python 3, `zip`, and `glib-compile-schemas`.
 
-On Arch Linux:
+| Program | Arch | Fedora | Debian, Ubuntu |
+| --- | --- | --- | --- |
+| `gitleaks` | `gitleaks` | `gitleaks` | `gitleaks` |
+| `python3` | `python` | `python3` | `python3` |
+| `zip` | `zip` | `zip` | `zip` |
+| `glib-compile-schemas` | `glib2` | `glib2` | `libglib2.0-bin` |
 
-```sh
-sudo pacman -S --needed gitleaks python zip glib2
-```
+If a repository does not ship `gitleaks`, install the upstream release binary and put it on `PATH`.
 
 Check the scanner:
 

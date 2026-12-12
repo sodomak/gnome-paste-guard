@@ -21,13 +21,7 @@ The panel icon is hidden only while protection is operational: enabled, not susp
 - Gitleaks on `PATH`
 - `prlimit` from util-linux, which a GNOME install already includes
 
-Installing the extension from a zip does not install Gitleaks. The panel stays visible and text paste stays blocked until `gitleaks version` works. On Arch Linux:
-
-```sh
-sudo pacman -S --needed gitleaks
-```
-
-Packing a zip from this repository also needs Python, `zip`, and `glib-compile-schemas` (`glib2` on Arch).
+Installing the extension from a zip does not install Gitleaks. The panel stays visible and text paste stays blocked until `gitleaks` is on `PATH`. Install that program from your distribution. Packing a zip from this repository also needs Python 3, `zip`, and `glib-compile-schemas`. Package names are in [docs/install.md](docs/install.md).
 
 This tree was exercised on GNOME Shell 51.2, Mutter 51.2, GJS 1.90.2, GLib 2.90.2, and GTK 4.24.2. The metadata declares Shell major version `51`, so it covers 51.x releases.
 
