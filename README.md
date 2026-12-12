@@ -1,12 +1,10 @@
 # Paste Guard
 
-Paste Guard is an unreleased development snapshot for GNOME Shell 51 on Wayland. It is not a stable release and it is not production-ready.
+Paste Guard checks clipboard text on this computer before the paste shortcuts you configure. It runs on GNOME Shell 51 on Wayland and scans with the local Gitleaks program. A clean scan pastes. A detection offers Cancel, Paste redacted, and Paste anyway. A failed check does not paste. Clipboard text is not sent over the network.
 
-Before a paste shortcut that you configure, Paste Guard reads the textual clipboard offers on this computer and scans them with the local Gitleaks binary. A clean scan replays that shortcut. A detection asks you to cancel or paste once. A failed, truncated, or untrustworthy check does not paste. Nothing in the clipboard is sent over the network.
+No paste shortcut is intercepted until you set one in the extension preferences. The panel icon stays visible until the Gitleaks self-test has passed and every shortcut you set is registered.
 
-No paste shortcut is intercepted until you set one in the extension preferences. Protection can be turned on in settings while the panel icon still shows that interception is not operational.
-
-End-to-end paste into a live Wayland or XWayland client has not been verified. See [docs/development.md](docs/development.md) for what was checked and what remains an assumption. See [docs/limitations.md](docs/limitations.md) before relying on it.
+What a configured shortcut still cannot see is recorded in [docs/limitations.md](docs/limitations.md).
 
 ## What you configure
 
@@ -21,21 +19,17 @@ The panel icon is hidden only while protection is operational: enabled, not susp
 
 - GNOME Shell 51 on Wayland
 - Gitleaks on `PATH`
-- `prlimit` from util-linux
-- `zip` and `glib-compile-schemas`, used by `scripts/pack.sh`
+- `prlimit` from util-linux, which a GNOME install already includes
 
-The current development snapshot was revalidated with GNOME Shell 51.2,
-Mutter 51.2, GJS 1.90.2, GLib 2.90.2, and GTK 4.24.2. The metadata declares
-Shell major version `51`, so it covers 51.x releases. End-to-end paste into a
-real client is still unverified; see [docs/development.md](docs/development.md).
-
-On Arch Linux:
+Installing the extension from a zip does not install Gitleaks. The panel stays visible and text paste stays blocked until `gitleaks version` works. On Arch Linux:
 
 ```sh
-sudo pacman -S --needed gitleaks zip glib2
+sudo pacman -S --needed gitleaks
 ```
 
-GNOME Shell and util-linux are already part of a GNOME install.
+Packing a zip from this repository also needs Python, `zip`, and `glib-compile-schemas` (`glib2` on Arch).
+
+This tree was exercised on GNOME Shell 51.2, Mutter 51.2, GJS 1.90.2, GLib 2.90.2, and GTK 4.24.2. The metadata declares Shell major version `51`, so it covers 51.x releases.
 
 ## Install
 

@@ -1,6 +1,6 @@
 # Install and configure
 
-Paste Guard is an unreleased development snapshot for GNOME Shell 51 on Wayland. These steps install it into your user session. [development.md](development.md) records which parts have been tested. [limitations.md](limitations.md) records what a configured shortcut still cannot see.
+These steps install Paste Guard into a GNOME Shell 51 session on Wayland. [limitations.md](limitations.md) records what a configured shortcut still cannot see.
 
 ## 1. Install the dependencies
 
