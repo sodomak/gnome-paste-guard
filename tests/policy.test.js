@@ -10,7 +10,7 @@ import {classifyMime, classifyOffers} from '../shared/mime.js';
 import {interpretReport} from '../shared/report.js';
 import {buildScanArgv, buildScanCommand, commandContainsPayload} from '../shared/command.js';
 import {describeStatus, isOperational} from '../shared/status.js';
-import {buildReplaySteps, triggerPressCount} from '../shared/replay.js';
+import {buildReplaySteps, deliveryPlan, triggerPressCount} from '../shared/replay.js';
 import {
     acceleratorsConflict,
     acceleratorsEquivalent,
@@ -18,6 +18,7 @@ import {
     parseAccelerator,
 } from '../shared/accelerator.js';
 import {contextStillValid, decideConfirmation, decideInspection, decideScanResult} from '../shared/decision.js';
+import {REDACTED_MARKER, redactOffers, redactText} from '../shared/redact.js';
 
 test('sha256 matches the platform implementation', () => {
     for (const value of ['', 'abc', 'hello paste guard', 'a'.repeat(1000)]) {
@@ -119,9 +120,11 @@ test('a clean sibling does not authorize a changed clipboard or window', () => {
     assert.equal(decideScanResult('clean'), 'replay');
     assert.equal(decideScanResult('detection'), 'confirm');
     assert.equal(decideScanResult('failure'), 'fail');
-    assert.equal(decideConfirmation({accepted: true, contextOk: true}), 'replay');
-    assert.equal(decideConfirmation({accepted: true, contextOk: false}), 'cancel');
-    assert.equal(decideConfirmation({accepted: false, contextOk: true}), 'cancel');
+    assert.equal(decideConfirmation({choice: 'replay', contextOk: true}), 'replay');
+    assert.equal(decideConfirmation({choice: 'redact', contextOk: true}), 'redact');
+    assert.equal(decideConfirmation({choice: 'replay', contextOk: false}), 'cancel');
+    assert.equal(decideConfirmation({choice: 'redact', contextOk: false}), 'cancel');
+    assert.equal(decideConfirmation({choice: 'cancel', contextOk: true}), 'cancel');
 });
 
 test('gitleaks reports distinguish clean, detection, and failure', () => {
@@ -159,7 +162,7 @@ test('scanner argv cannot carry clipboard text or a custom config', () => {
     assert.equal(argv.includes('--config'), false);
     assert.equal(argv.includes('--report-path'), true);
     assert.equal(argv[argv.indexOf('--report-path') + 1], '-');
-    assert.equal(argv.includes('--redact=100'), true);
+    assert.equal(argv.includes('--redact=0'), true);
     assert.equal(argv.includes('--ignore-gitleaks-allow'), true);
     assert.deepEqual(buildScanArgv(0).at(-3), '1');
     assert.equal(buildScanArgv(99).includes('10'), true);
@@ -215,6 +218,42 @@ test('replay emits one trigger press and preserves held modifiers', () => {
         {key: 'Insert', phase: 'release', trigger: true},
         {key: 'Shift_L', phase: 'release', trigger: false},
     ]);
+});
+
+test('ctrl+v is delivered as shift+insert and other triggers are replayed', () => {
+    assert.deepEqual(deliveryPlan(parseAccelerator('<Control>v')), {
+        mode: 'insert',
+        modifiers: ['shift'],
+        key: 'Insert',
+    });
+    assert.deepEqual(deliveryPlan(parseAccelerator('<Control><Shift>v')), {
+        mode: 'trigger',
+        modifiers: ['control', 'shift'],
+        key: 'v',
+    });
+    assert.equal(deliveryPlan(null), null);
+    assert.equal(deliveryPlan({modifiers: [], key: 'v'}), null);
+});
+
+test('redaction replaces every detected value and keeps the surrounding text', () => {
+    assert.equal(redactText('token=abc secret abc', ['abc']), `token=${REDACTED_MARKER} secret ${REDACTED_MARKER}`);
+    assert.equal(redactText('short and shorter', ['short', 'shorter']), `${REDACTED_MARKER} and ${REDACTED_MARKER}`);
+    assert.equal(redactText('nothing', ['abc']), null);
+    assert.equal(redactText(REDACTED_MARKER, [REDACTED_MARKER]), null);
+
+    const report = JSON.stringify([{Match: 'SECRET', RuleID: 'generic-api-key', Secret: 'SECRET'}]);
+    assert.equal(redactOffers(
+        ['hello SECRET', '<b>SECRET</b>'],
+        ['text/plain', 'text/html'],
+        report,
+    ), `hello ${REDACTED_MARKER}`);
+    assert.equal(redactOffers(['<b>SECRET</b>'], ['text/html'], report), `<b>${REDACTED_MARKER}</b>`);
+    assert.equal(redactOffers(['plain text'], ['text/plain'], report), null);
+    assert.equal(JSON.stringify(redactOffers(
+        ['hello SECRET'],
+        ['text/plain'],
+        report,
+    )).includes('SECRET'), false);
 });
 
 test('accelerators require a modifier and do not treat empty as a binding', () => {

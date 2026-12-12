@@ -9,7 +9,7 @@ export function buildScanArgv(timeoutSeconds) {
         '--no-banner',
         '--no-color',
         '--log-level', 'error',
-        '--redact=100',
+        '--redact=0',
         '--ignore-gitleaks-allow',
         '--report-format', 'json',
         '--report-path', '-',

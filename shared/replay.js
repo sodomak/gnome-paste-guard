@@ -23,3 +23,14 @@ export function buildReplaySteps({modifiers, key, heldModifiers = []}) {
 export function triggerPressCount(steps) {
     return steps.filter(step => step.trigger && step.phase === 'press').length;
 }
+
+export function deliveryPlan(parsed) {
+    if (!parsed || !Array.isArray(parsed.modifiers) || parsed.modifiers.length === 0 || typeof parsed.key !== 'string' || parsed.key.length === 0)
+        return null;
+    const plainPaste = parsed.key === 'v' &&
+        parsed.modifiers.length === 1 &&
+        parsed.modifiers[0] === 'control';
+    if (plainPaste)
+        return {mode: 'insert', modifiers: ['shift'], key: 'Insert'};
+    return {mode: 'trigger', modifiers: parsed.modifiers.slice(), key: parsed.key};
+}

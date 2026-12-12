@@ -6,6 +6,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+import {REDACTED_MARKER} from '../shared/redact.js';
 import {describeRules} from './ruleLabels.js';
 
 let current = null;
@@ -23,22 +24,24 @@ function failureDescription(reason) {
         return _('A clipboard offer could not be read completely. The paste was not sent.');
     case 'changed':
         return _('The clipboard or the focused window changed during the check. The paste was not sent.');
+    case 'redact-failed':
+        return _('The detected text could not be replaced safely. The paste was not sent.');
     default:
         return _('The scanner did not return a trustworthy result. The paste was not sent.');
     }
 }
 
-function finish(accepted) {
+function finish(choice) {
     const resolve = settle;
     settle = null;
     current = null;
     if (resolve)
-        resolve(accepted);
+        resolve(choice ?? 'cancel');
 }
 
 export function closeDialog() {
     const dialog = current;
-    finish(false);
+    finish('cancel');
     if (!dialog)
         return;
     try {
@@ -52,7 +55,7 @@ export function closeDialog() {
     }
 }
 
-function openDialog({title, description, destructive}) {
+function openDialog({title, description, choices}) {
     closeDialog();
     return new Promise(resolve => {
         const dialog = new ModalDialog.ModalDialog({
@@ -64,25 +67,18 @@ function openDialog({title, description, destructive}) {
         settle = resolve;
         const content = new Dialog.MessageDialogContent({title, description});
         dialog.contentLayout.add_child(content);
-        dialog.addButton({
-            label: _('Cancel'),
-            default: true,
-            action: () => {
-                const open = current;
-                finish(false);
-                open?.close();
-            },
-        });
-        if (destructive) {
+        for (const choice of choices) {
             const button = dialog.addButton({
-                label: _('Paste anyway'),
+                label: choice.label,
+                default: Boolean(choice.default),
                 action: () => {
                     const open = current;
-                    finish(true);
+                    finish(choice.id);
                     open?.close();
                 },
             });
-            button.add_style_class_name('destructive-action');
+            if (choice.destructive)
+                button.add_style_class_name('destructive-action');
         }
         const escape = new Clutter.KeyController();
         escape.connect('key-release', () => {
@@ -90,13 +86,13 @@ function openDialog({title, description, destructive}) {
             if (symbol !== Clutter.KEY_Escape)
                 return Clutter.EVENT_PROPAGATE;
             const open = current;
-            finish(false);
+            finish('cancel');
             open?.close();
             return Clutter.EVENT_STOP;
         });
         dialog.add_action(escape);
         if (!dialog.open()) {
-            finish(false);
+            finish('cancel');
             try {
                 dialog.destroy();
             } catch {
@@ -106,15 +102,22 @@ function openDialog({title, description, destructive}) {
     });
 }
 
-export function askDetection(ruleIds) {
+export function askDetection(ruleIds, allowRedact) {
     const rules = describeRules(ruleIds);
     const listed = rules.length > 0 ? rules.join(', ') : _('a secret pattern');
-    const description = _('Paste anyway sends this clipboard to the focused window once. Cancel leaves it unchanged.') +
-        `\n\n${listed}`;
+    const description = allowRedact
+        ? _('Paste redacted replaces each detected value with %s and pastes that text. It also replaces the clipboard. Paste anyway sends the clipboard unchanged. Cancel leaves it unchanged.').replace('%s', REDACTED_MARKER)
+        : _('Paste anyway sends this clipboard to the focused window once. Cancel leaves it unchanged.');
+    const choices = [
+        {id: 'cancel', label: _('Cancel'), default: true},
+    ];
+    if (allowRedact)
+        choices.push({id: 'redact', label: _('Paste redacted')});
+    choices.push({id: 'replay', label: _('Paste anyway'), destructive: true});
     return openDialog({
         title: _('Clipboard may contain a secret'),
-        description,
-        destructive: true,
+        description: `${description}\n\n${listed}`,
+        choices,
     });
 }
 
@@ -122,6 +125,6 @@ export function reportFailure(reason) {
     return openDialog({
         title: _('Paste was not sent'),
         description: failureDescription(reason),
-        destructive: false,
+        choices: [{id: 'cancel', label: _('Cancel'), default: true}],
     });
 }

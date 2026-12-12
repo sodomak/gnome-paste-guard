@@ -42,8 +42,10 @@ export function decideScanResult(scanClass) {
     return 'fail';
 }
 
-export function decideConfirmation({accepted, contextOk}) {
-    if (!accepted || !contextOk)
+export function decideConfirmation({choice, contextOk}) {
+    if (!contextOk)
         return 'cancel';
-    return 'replay';
+    if (choice === 'replay' || choice === 'redact')
+        return choice;
+    return 'cancel';
 }

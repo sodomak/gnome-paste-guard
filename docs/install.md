@@ -76,14 +76,15 @@ In the Extensions application, open the gear icon on Paste Guard.
 | Resume now | End a suspension immediately. |
 
 A shortcut with no modifier is rejected. `Shift+Insert` is reserved for
-delivering an approved paste and cannot be recorded as a trigger. Suspension
-cannot be longer than four hours.
+delivering an approved `Ctrl+V` and cannot be recorded as a trigger.
+`Ctrl+Shift+V` is delivered as the same chord, so a terminal paste still works.
+Suspension cannot be longer than four hours.
 
 ## 5. Read the panel icon
 
 A warning icon stays in the top bar until protection is operational. Operational means the switch is on, protection is not suspended, the Gitleaks self-test passed, and every shortcut you saved is registered. The icon is hidden only in that state.
 
-After that, a clean clipboard replays the shortcut with no dialog. A detection shows **Cancel** and **Paste anyway**. **Cancel** is the default. Escape cancels. A failed check shows **Cancel** only, and the paste is not sent.
+After that, a clean clipboard pastes with no dialog. A detection shows **Cancel**, **Paste redacted**, and **Paste anyway**. **Cancel** is the default. Escape cancels. **Paste redacted** replaces each detected value with `<REDACTED>` and pastes that text. A failed check shows **Cancel** only, and the paste is not sent.
 
 ## Uninstall
 

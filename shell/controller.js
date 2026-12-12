@@ -17,15 +17,17 @@ import {contextStillValid, decideConfirmation, decideInspection, decideScanResul
 import {
     REPLAY_MODIFIER_POLL_MS,
     REPLAY_MODIFIER_WAIT_MS,
+    REPLAY_UNBIND_MS,
     clampTimeoutSeconds,
 } from '../shared/limits.js';
+import {deliveryPlan} from '../shared/replay.js';
 import {describeStatus} from '../shared/status.js';
 import {fingerprintParts, sha256Hex} from '../shared/sha256.js';
 import {forceExitScans, scanParts, runScannerSelfTest} from '../src/scanner.js';
-import {cancelClipboardRead, readTextOffers} from './clipboard.js';
+import {cancelClipboardRead, readTextOffers, replaceClipboardText} from './clipboard.js';
 import {askDetection, closeDialog, reportFailure} from './confirmDialog.js';
 import {createIndicator} from './indicator.js';
-import {pasteModifiersReleased, queuePaste} from './keyReplay.js';
+import {pasteModifiersReleased, queueChord, queuePaste} from './keyReplay.js';
 import {foreignAccelerators} from './shortcuts.js';
 
 const SHORTCUT_KEYS = ['paste-shortcut', 'paste-alternate-shortcut'];
@@ -58,6 +60,8 @@ export function createController() {
     let lockedId = 0;
     let suspendTimer = 0;
     let selfTestToken = 0;
+    let delivering = false;
+    let deliveryStolen = false;
     const addedBindings = new Set();
 
     function timeoutSeconds() {
@@ -263,17 +267,42 @@ export function createController() {
         });
     }
 
+    async function deliverTrigger(op, plan) {
+        delivering = true;
+        deliveryStolen = false;
+        removeBindings();
+        try {
+            await delay(REPLAY_UNBIND_MS);
+            if (!operationAlive(op) || !pasteModifiersReleased() || deliveryStolen)
+                return false;
+            const sent = queueChord(virtualDevice, plan);
+            await delay(REPLAY_UNBIND_MS);
+            return sent && !deliveryStolen && operationAlive(op);
+        } finally {
+            delivering = false;
+            if (!stopped)
+                applyBindings();
+        }
+    }
+
     async function replay(op) {
         if (op.replayed || !operationAlive(op))
+            return false;
+        const plan = deliveryPlan(op.shortcut?.parsed);
+        if (!plan)
             return false;
         op.replayed = true;
         const attempts = Math.ceil(REPLAY_MODIFIER_WAIT_MS / REPLAY_MODIFIER_POLL_MS);
         for (let attempt = 0; attempt < attempts; attempt++) {
             if (!operationAlive(op))
                 return false;
-            if (pasteModifiersReleased() && queuePaste(virtualDevice))
-                return true;
-            await delay(REPLAY_MODIFIER_POLL_MS);
+            if (!pasteModifiersReleased()) {
+                await delay(REPLAY_MODIFIER_POLL_MS);
+                continue;
+            }
+            if (plan.mode === 'insert')
+                return queuePaste(virtualDevice);
+            return deliverTrigger(op, plan);
         }
         return false;
     }
@@ -287,6 +316,39 @@ export function createController() {
         } finally {
             dialogOpen = false;
         }
+    }
+
+    async function installRedactedPaste(op, expected) {
+        if (typeof expected !== 'string' || !replaceClipboardText(expected))
+            return false;
+        const held = takeGrab();
+        if (!held || !operationAlive(op)) {
+            releaseGrab();
+            return false;
+        }
+        const again = await readTextOffers();
+        releaseGrab();
+        if (!operationAlive(op))
+            return false;
+        const now = snapshot();
+        if (now.windowId !== op.windowId || now.workspaceIndex !== op.workspaceIndex)
+            return false;
+        if (again.classification.kind !== 'text' || again.classification.nonText.length > 0)
+            return false;
+        if ((again.reads ?? []).length === 0)
+            return false;
+        const decoder = new TextDecoder('utf-8', {fatal: true});
+        for (const read of again.reads) {
+            if (!read.ok)
+                return false;
+            try {
+                if (decoder.decode(read.bytes) !== expected)
+                    return false;
+            } catch {
+                return false;
+            }
+        }
+        return true;
     }
 
     async function confirmChanged(op, expected) {
@@ -377,16 +439,16 @@ export function createController() {
             }
             if (outcome === 'confirm') {
                 dialogOpen = true;
-                let accepted = false;
+                let choice = 'cancel';
                 try {
-                    accepted = await askDetection(scan.ruleIds);
+                    choice = await askDetection(scan.ruleIds, typeof scan.redactedText === 'string');
                 } finally {
                     dialogOpen = false;
                 }
                 if (!operationAlive(op))
                     return;
-                if (decideConfirmation({
-                    accepted,
+                const action = decideConfirmation({
+                    choice,
                     contextOk: contextStillValid(
                         {...snapshot(), fingerprint},
                         {
@@ -396,8 +458,25 @@ export function createController() {
                             fingerprint,
                         },
                     ),
-                }) !== 'replay') {
+                });
+                if (action === 'cancel') {
                     clearOperation();
+                    return;
+                }
+                if (action === 'redact') {
+                    const redacted = await installRedactedPaste(op, scan.redactedText);
+                    if (!operationAlive(op))
+                        return;
+                    if (!redacted) {
+                        await showFailure(op, 'redact-failed');
+                        if (operation === op)
+                            clearOperation();
+                        return;
+                    }
+                    if (!await replay(op))
+                        await showFailure(op, 'replay-failed');
+                    if (operation === op)
+                        clearOperation();
                     return;
                 }
             }
@@ -447,6 +526,10 @@ export function createController() {
     }
 
     function onActivated(name) {
+        if (delivering) {
+            deliveryStolen = true;
+            return;
+        }
         if (stopped)
             return;
         if (operation)

@@ -66,10 +66,15 @@ test('scanner does not apply a process limit to the whole desktop user', () => {
     assert.doesNotMatch(scanner, /--nproc|RLIMIT_NPROC|PRLIMIT_NPROC/);
 });
 
-test('approved paste uses a separate chord instead of replaying its trigger', () => {
+test('ctrl+v is delivered as shift+insert and other chords lift their binding', () => {
     const controller = readFileSync(path.join(ROOT, 'shell/controller.js'), 'utf8');
     const keyReplay = readFileSync(path.join(ROOT, 'shell/keyReplay.js'), 'utf8');
+    const replay = readFileSync(path.join(ROOT, 'shared/replay.js'), 'utf8');
     assert.match(controller, /queuePaste\(virtualDevice\)/);
+    assert.match(controller, /deliveryPlan\(/);
+    assert.match(controller, /deliverTrigger\(/);
+    assert.match(replay, /mode: 'insert'/);
+    assert.match(replay, /mode: 'trigger'/);
     assert.doesNotMatch(controller, /removeKeybinding\(op\.name\)|queueReplay/);
     assert.doesNotMatch(controller, /filter-keybinding/);
     assert.match(keyReplay, /modifiers:\s*\['shift'\]/);

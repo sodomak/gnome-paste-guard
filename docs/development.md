@@ -13,7 +13,7 @@ Policy decisions, MIME classification, report interpretation, protection status,
 
 The Node checks against the installed Gitleaks 8.30.1 binary showed:
 
-- Ordinary text exits clean, and a runtime-built private-key sample is a detection. The token text is not present in the redacted report.
+- Ordinary text exits clean, and a runtime-built private-key sample is a detection. The scan result keeps the rule name and a `<REDACTED>` replacement; it does not keep the key text.
 - The issue 2328 fixture with a 125000-byte prefix and no leading newline is reported clean. The same bytes with one leading newline are reported as `github-pat`. The wrapper always sends that extra newline, and only to the scanner.
 - `gitleaks --timeout 1` left a process blocked on open standard input alive for more than a second. The extension's parent watchdog is what stops a scan.
 
@@ -49,9 +49,11 @@ The first configured clean paste in the updated live session exposed a replay
 bug: the same global binding remained registered and consumed the synthetic
 shortcut, so the focused text editor received nothing. A second live attempt
 proved that removing the binding immediately before injection still did not
-make Mutter deliver the repeated chord. Approved pastes now use the separate
-Linux paste chord `Shift+Insert`; the configured trigger remains registered and
-cannot consume it. The revised path still requires a live client retest.
+make Mutter deliver the repeated chord. `Ctrl+V` is still delivered as
+`Shift+Insert` with that binding left in place. `Ctrl+Shift+V` is delivered as
+itself after the bindings are lifted for 50 ms on each side, because a terminal
+does not treat `Shift+Insert` as paste. That lift is not yet confirmed in a
+live terminal.
 
 Reinstalling the zip in the same session does not load revised JavaScript: Shell
 51.2 retains the old ES module after disable, enable, and reset. Its advertised
@@ -66,7 +68,7 @@ Loading this root loader for the first time still requires a new Shell process.
 ## Not verified
 
 - The revised replay into a real Wayland client or an XWayland client
-- The confirmation dialog, Cancel, Escape, and Paste anyway
+- The confirmation dialog, Cancel, Escape, Paste redacted, and Paste anyway
 - Clipboard transfer through Mutter, including a cap, a timeout, and mixed text and image offers
 - Time from the shortcut to the replayed key
 - Uninstall or disable from the running desktop

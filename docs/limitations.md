@@ -4,14 +4,20 @@ These are properties of this snapshot, not temporary wording.
 
 ## Approved paste chord
 
-After a paste is approved, Paste Guard sends `Shift+Insert` with a virtual
-keyboard instead of repeating the configured trigger. Repeating `Ctrl+V` would
-activate the same global binding again and Mutter would consume it before the
-focused client received it. `Shift+Insert` is therefore reserved and cannot be
-configured as an intercepted trigger.
+`Ctrl+V` is delivered as `Shift+Insert`. Repeating `Ctrl+V` would activate the
+same global binding again, and Mutter consumes that chord before the focused
+client receives it. `Shift+Insert` is reserved and cannot be configured as an
+intercepted trigger. Text controls treat it as paste. A terminal does not: it
+inserts the key sequence into the shell.
+
+Any other configured trigger, including `Ctrl+Shift+V`, is sent as itself.
+Paste Guard removes its bindings, waits 50 ms, sends the chord, waits another
+50 ms, then registers the bindings again. If that chord still reaches Paste
+Guard, the paste is cancelled instead of injecting `Shift+Insert`. During those
+two waits the shortcuts are not intercepted.
 
 Paste Guard waits up to 500 ms for physical Control, Alt, and Super modifiers to
-be released before sending `Shift+Insert`. Holding one longer cancels the paste.
+be released before sending the chord. Holding one longer cancels the paste.
 Most Linux text controls treat `Shift+Insert` as paste, but an application can
 choose not to support it.
 
@@ -20,7 +26,7 @@ Autorepeat is ignored. A shortcut pressed while a check is already running is co
 Modifier state is read with `global.get_pointer()` when that call works. A
 physical Shift that is already down is not pressed again. If the pointer query
 fails, Paste Guard treats the modifiers as released and sends the complete
-`Shift+Insert` chord.
+chord.
 
 ## The destination inside a window is unknown
 
@@ -38,7 +44,9 @@ The parent process is the watchdog. On Gitleaks 8.30.1, `--timeout` did not stop
 
 Gitleaks issue 2328 is a false negative: a long first line whose later chunk starts with a binary signature can be reported as clean. This snapshot prepends one newline to the bytes it sends the scanner. That newline is not part of the clipboard and is not pasted. The regression test expects the installed 8.30.1 binary to miss the unprefixed fixture at a 125000-byte prefix and to report `github-pat` once the newline is present. An upgrade that reports the prefixed fixture as clean fails the test.
 
-Rule names that match a short safe pattern are the only scanner fields kept. Match text, secrets, fingerprints, and descriptions are discarded. There is no custom rule config, baseline, or allow list.
+Rule names that match a short safe pattern are the only scanner fields kept. Match text is used in memory to build a redacted replacement and is then discarded. Secrets, fingerprints, and descriptions are not kept. There is no custom rule config, baseline, or allow list.
+
+Paste redacted replaces every exact detected match with `<REDACTED>`, including repeated copies, and pastes the plain-text result. The clipboard is replaced with that text, so the original is not left available for the next paste. Encoded or split copies that Gitleaks did not report as the same match are not rewritten. If the replacement cannot be verified, nothing is pasted.
 
 The child address-space limit is 3 GiB. Smaller limits aborted this Go runtime before it could scan. CPU time is limited to 15 seconds. Paste Guard does not set `RLIMIT_NPROC`: Linux applies that limit to the whole real user, so a value low enough to constrain one scanner can prevent Go from creating threads when the desktop user already has many processes. Go is instead started with `GOMAXPROCS=2`. If `prlimit` cannot attach the address-space and CPU limits while the process still exists, the scan fails. Standard output is capped at 1 MiB. These limits are not a sandbox.
 

@@ -5,7 +5,8 @@ import Gio from 'gi://Gio';
 import System from 'system';
 
 import {scanBytes, scanParts, runScannerSelfTest} from '../src/scanner.js';
-import {issue2328Fixture, ordinaryTextSample} from '../shared/samples.js';
+import {REDACTED_MARKER} from '../shared/redact.js';
+import {issue2328Fixture, ordinaryTextSample, syntheticPrivateKeySample} from '../shared/samples.js';
 import {TEXT_CAP_BYTES} from '../shared/limits.js';
 
 const failures = [];
@@ -23,6 +24,15 @@ async function main() {
     const cleanMs = Date.now() - startedClean;
     check(clean.class === 'clean', `ordinary text was ${clean.class}/${clean.reason}`);
     print(`ordinary-text-scan-ms ${cleanMs}`);
+
+    const sample = syntheticPrivateKeySample();
+    const detected = await scanBytes(encoder.encode(sample), {timeoutSeconds: 5});
+    check(detected.class === 'detection', `synthetic key was ${detected.class}/${detected.reason}`);
+    check(typeof detected.redactedText === 'string', 'synthetic key produced no redacted text');
+    check(detected.redactedText?.includes(REDACTED_MARKER) === true, 'redacted text omitted the marker');
+    check(detected.redactedText?.includes('OPENSSH') !== true, 'redacted text kept the key header');
+    check(!JSON.stringify(detected).includes('OPENSSH'), 'scan result kept the key header');
+    check(!JSON.stringify(detected).includes('A'.repeat(40)), 'scan result kept the key body');
 
     const selfTest = await runScannerSelfTest({timeoutSeconds: 5});
     check(selfTest.passed, `self-test failed: ${selfTest.reason}`);

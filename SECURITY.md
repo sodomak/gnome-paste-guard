@@ -8,7 +8,7 @@ Report a vulnerability privately in the GitHub repository once it exists. Do not
 
 ## Data handling
 
-Clipboard bytes stay in the Shell process and in the standard input of one local Gitleaks process. They are not written to the scanner's working directory, not logged, and not sent on the network. Scanner findings keep only rule names that match a short safe pattern. The confirmation dialog does not show the clipboard.
+Clipboard bytes stay in the Shell process and in the standard input of one local Gitleaks process. They are not written to the scanner's working directory, not logged, and not sent on the network. Scanner findings keep only rule names that match a short safe pattern. Match text is held only long enough to replace it with `<REDACTED>` and is not shown or logged. The confirmation dialog does not show the clipboard.
 
 ## Checks that are enforced in code
 
@@ -18,6 +18,7 @@ Clipboard bytes stay in the Shell process and in the standard input of one local
 - `prlimit` must attach, or that scan fails
 - The self-test must report `private-key`, or text paste stays blocked
 - Paste anyway authorizes one replay of the fingerprinted offers
+- Paste redacted installs only text whose detected matches were replaced, then pastes that clipboard once
 - A focus, workspace, lock, or disable change cancels the check
 
 ## Checks that are not claims

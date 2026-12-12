@@ -94,6 +94,27 @@ function readOne(mime, cancellable) {
     });
 }
 
+export function replaceClipboardText(text) {
+    if (typeof text !== 'string')
+        return false;
+    let replaced = false;
+    try {
+        const bytes = new TextEncoder().encode(text);
+        const source = Meta.SelectionSourceMemory.new('text/plain', GLib.Bytes.new(bytes));
+        global.display.get_selection().set_owner(Meta.SelectionType.SELECTION_CLIPBOARD, source);
+        replaced = true;
+    } catch {
+        replaced = false;
+    }
+    try {
+        St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
+        replaced = true;
+    } catch {
+        // The toolkit clipboard is optional when the selection owner was replaced.
+    }
+    return replaced;
+}
+
 export function readTextOffers() {
     cancelClipboardRead();
     const classification = classifyOffers(listClipboardOffers());

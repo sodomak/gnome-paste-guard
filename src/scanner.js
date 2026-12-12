@@ -13,11 +13,12 @@ import {
     TOTAL_TEXT_CAP_BYTES,
     clampTimeoutSeconds,
 } from '../shared/limits.js';
+import {redactOffers, redactTextFromReport} from '../shared/redact.js';
 import {interpretReport} from '../shared/report.js';
 import {syntheticPrivateKeySample} from '../shared/samples.js';
 
 function failure(reason) {
-    return {class: 'failure', reason, ruleIds: []};
+    return {class: 'failure', reason, ruleIds: [], redactedText: null};
 }
 
 function concatChunks(chunks, total) {
@@ -145,10 +146,10 @@ export function scanBytes(bytes, options = {}) {
         return Promise.resolve(failure('prlimit-unavailable'));
 
     const argv = options.argv ?? buildScanCommand(binary, timeoutSeconds);
-    return runLimited(input, argv, prlimit, timeoutSeconds, options.timeoutMs);
+    return runLimited(input, argv, prlimit, timeoutSeconds, options);
 }
 
-function runLimited(input, argv, prlimit, timeoutSeconds, timeoutOverride) {
+function runLimited(input, argv, prlimit, timeoutSeconds, options) {
     return new Promise(resolve => {
         let directory;
         try {
@@ -207,7 +208,7 @@ function runLimited(input, argv, prlimit, timeoutSeconds, timeoutOverride) {
             }
         };
 
-        const timeoutMs = Math.max(1, Math.trunc(timeoutOverride ?? (timeoutSeconds * 1000)));
+        const timeoutMs = Math.max(1, Math.trunc(options.timeoutMs ?? (timeoutSeconds * 1000)));
         timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, timeoutMs, () => {
             timeoutId = 0;
             timedOut = true;
@@ -321,11 +322,24 @@ function runLimited(input, argv, prlimit, timeoutSeconds, timeoutOverride) {
                     killed,
                     truncated: false,
                 });
+                let redactedText = null;
+                if (report.class === 'detection') {
+                    try {
+                        redactedText = typeof options.redactReport === 'function'
+                            ? options.redactReport(text)
+                            : redactTextFromReport(
+                                new TextDecoder('utf-8', {fatal: true}).decode(input),
+                                text);
+                    } catch {
+                        redactedText = null;
+                    }
+                }
+                const completed = {...report, redactedText};
                 if (!limitSettled) {
-                    pendingResult = report;
+                    pendingResult = completed;
                     return;
                 }
-                finish(prlimitFailed ? failure('prlimit-failed') : report);
+                finish(prlimitFailed ? failure('prlimit-failed') : completed);
             });
         }).catch(() => {
             kill();
@@ -337,6 +351,9 @@ function runLimited(input, argv, prlimit, timeoutSeconds, timeoutOverride) {
 export function scanParts(parts, options = {}) {
     let total = 0;
     const pieces = [];
+    const texts = [];
+    const mimes = [];
+    let decoded = true;
     for (const part of parts) {
         const bytes = part.bytes instanceof Uint8Array ? part.bytes : new Uint8Array();
         total += bytes.byteLength;
@@ -349,8 +366,18 @@ export function scanParts(parts, options = {}) {
             pieces.push(new Uint8Array([0x0a]));
         }
         pieces.push(bytes);
+        mimes.push(part.mime);
+        try {
+            texts.push(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+        } catch {
+            decoded = false;
+            texts.push(null);
+        }
     }
-    return scanBytes(concatChunks(pieces, pieces.reduce((sum, piece) => sum + piece.length, 0)), options);
+    return scanBytes(concatChunks(pieces, pieces.reduce((sum, piece) => sum + piece.length, 0)), {
+        ...options,
+        redactReport: decoded ? stdout => redactOffers(texts, mimes, stdout) : () => null,
+    });
 }
 
 export function runScannerSelfTest(options = {}) {

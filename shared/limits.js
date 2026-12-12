@@ -13,6 +13,7 @@ export const PRLIMIT_AS_BYTES = 3 * 1024 * 1024 * 1024;
 export const PRLIMIT_CPU_SECONDS = 15;
 export const REPLAY_MODIFIER_POLL_MS = 10;
 export const REPLAY_MODIFIER_WAIT_MS = 500;
+export const REPLAY_UNBIND_MS = 50;
 
 export function clampTimeoutSeconds(value) {
     const number = Number(value);

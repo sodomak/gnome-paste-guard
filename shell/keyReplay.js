@@ -35,15 +35,15 @@ export function pasteModifiersReleased() {
     return heldModifiers().every(modifier => modifier === 'shift');
 }
 
-export function queuePaste(device) {
-    if (!device)
+export function queueChord(device, chord) {
+    if (!device || !Array.isArray(chord?.modifiers) || typeof chord.key !== 'string')
         return false;
     const held = heldModifiers();
     if (held.some(modifier => modifier !== 'shift'))
         return false;
     const steps = buildReplaySteps({
-        modifiers: ['shift'],
-        key: 'Insert',
+        modifiers: chord.modifiers,
+        key: chord.key,
         heldModifiers: held,
     });
     let time = GLib.get_monotonic_time();
@@ -60,4 +60,8 @@ export function queuePaste(device) {
         time += 1000;
     }
     return true;
+}
+
+export function queuePaste(device) {
+    return queueChord(device, {modifiers: ['shift'], key: 'Insert'});
 }
