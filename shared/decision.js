@@ -42,6 +42,15 @@ export function decideScanResult(scanClass) {
     return 'fail';
 }
 
+export function decidePrompt({scanClass, passwordHint}) {
+    const scan = decideScanResult(scanClass);
+    if (scan === 'fail')
+        return 'fail';
+    if (scan === 'confirm' || passwordHint)
+        return 'confirm';
+    return 'replay';
+}
+
 export function decideConfirmation({choice, contextOk}) {
     if (!contextOk)
         return 'cancel';

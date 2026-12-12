@@ -34,7 +34,7 @@ Paste Guard records the focused window id and the active workspace. It cancels w
 
 ## Clipboard coverage
 
-Every textual offer is read up to 256 KiB and scanned. A clean result for one offer does not authorize another. Unknown, malformed, and unreadable offers fail closed. Known image, audio, video, and file offers are not sent to Gitleaks, and only when they are the entire clipboard. An image next to `text/html` or `text/plain` still requires those text offers to pass.
+Every textual offer is read up to 256 KiB and scanned. A clean result for one offer does not authorize another. Unknown, malformed, and unreadable offers fail closed. `x-kde-passwordManagerHint` is the marker KeePassXC-style tools place next to a password. That marker asks before the paste even when Gitleaks reports the text as clean. Paste redacted then replaces the clipboard text with `<REDACTED>`. Known image, audio, video, and file offers are not sent to Gitleaks, and only when they are the entire clipboard. An image next to `text/html` or `text/plain` still requires those text offers to pass.
 
 The size cap bounds the copy Paste Guard keeps. It does not cap memory Mutter may use before that limit applies. Primary selection is not read. Context-menu paste, middle click, and Shift+Insert are not intercepted unless you also bind those shortcuts, and even then only the shortcut event is seen.
 
@@ -46,7 +46,7 @@ Gitleaks issue 2328 is a false negative: a long first line whose later chunk sta
 
 Rule names that match a short safe pattern are the only scanner fields kept. Match text is used in memory to build a redacted replacement and is then discarded. Secrets, fingerprints, and descriptions are not kept. There is no custom rule config, baseline, or allow list.
 
-Paste redacted replaces every exact detected match with `<REDACTED>`, including repeated copies, and pastes the plain-text result. The clipboard is replaced with that text, so the original is not left available for the next paste. Encoded or split copies that Gitleaks did not report as the same match are not rewritten. If the replacement cannot be verified, nothing is pasted.
+Paste redacted replaces every exact detected match with `<REDACTED>`, including repeated copies, and pastes the plain-text result. A password-manager hint replaces the whole clipboard text with `<REDACTED>`, because that text is the copied secret even when Gitleaks reports it clean. The clipboard is replaced with that text, so the original is not left available for the next paste. Encoded or split copies that Gitleaks did not report as the same match are not rewritten. If the replacement cannot be verified, nothing is pasted.
 
 The child address-space limit is 3 GiB. Smaller limits aborted this Go runtime before it could scan. CPU time is limited to 15 seconds. Paste Guard does not set `RLIMIT_NPROC`: Linux applies that limit to the whole real user, so a value low enough to constrain one scanner can prevent Go from creating threads when the desktop user already has many processes. Go is instead started with `GOMAXPROCS=2`. If `prlimit` cannot attach the address-space and CPU limits while the process still exists, the scan fails. Standard output is capped at 1 MiB. These limits are not a sandbox.
 

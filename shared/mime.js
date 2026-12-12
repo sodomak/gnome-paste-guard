@@ -12,6 +12,7 @@ const NON_TEXT_EXACT = new Set([
     'x-special/gnome-copied-files',
     'inode/directory',
     'application/vnd.portal.filetransfer',
+    'x-kde-passwordmanagerhint',
 ]);
 
 export function mimeBase(original) {
@@ -27,6 +28,10 @@ export function classifyMime(original) {
     if (NON_TEXT_EXACT.has(base))
         return 'non-text';
     return 'unknown';
+}
+
+export function hasPasswordManagerHint(classification) {
+    return (classification?.nonText ?? []).some(mime => mimeBase(mime) === 'x-kde-passwordmanagerhint');
 }
 
 export function classifyOffers(mimes) {

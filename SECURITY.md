@@ -18,7 +18,7 @@ Clipboard bytes stay in the Shell process and in the standard input of one local
 - `prlimit` must attach, or that scan fails
 - The self-test must report `private-key`, or text paste stays blocked
 - Paste anyway authorizes one replay of the fingerprinted offers
-- Paste redacted installs only text whose detected matches were replaced, then pastes that clipboard once
+- Paste redacted installs only text whose detected matches were replaced, then pastes that clipboard once. A password-manager hint replaces the clipboard text with `<REDACTED>` instead of a Gitleaks span
 - A focus, workspace, lock, or disable change cancels the check
 
 ## Checks that are not claims

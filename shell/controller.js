@@ -13,7 +13,7 @@ import {
     isReservedReplayAccelerator,
     parseAccelerator,
 } from '../shared/accelerator.js';
-import {contextStillValid, decideConfirmation, decideInspection, decideScanResult} from '../shared/decision.js';
+import {contextStillValid, decideConfirmation, decideInspection, decidePrompt} from '../shared/decision.js';
 import {
     REPLAY_MODIFIER_POLL_MS,
     REPLAY_MODIFIER_WAIT_MS,
@@ -22,6 +22,8 @@ import {
 } from '../shared/limits.js';
 import {deliveryPlan} from '../shared/replay.js';
 import {describeStatus} from '../shared/status.js';
+import {hasPasswordManagerHint} from '../shared/mime.js';
+import {redactPasswordManagerTexts} from '../shared/redact.js';
 import {fingerprintParts, sha256Hex} from '../shared/sha256.js';
 import {forceExitScans, scanParts, runScannerSelfTest} from '../src/scanner.js';
 import {cancelClipboardRead, readTextOffers, replaceClipboardText} from './clipboard.js';
@@ -430,7 +432,8 @@ export function createController() {
             if (!operationAlive(op))
                 return;
             releaseGrab();
-            const outcome = decideScanResult(scan.class);
+            const hinted = hasPasswordManagerHint(offer.classification);
+            const outcome = decidePrompt({scanClass: scan.class, passwordHint: hinted});
             if (outcome === 'fail') {
                 await showFailure(op, scan.reason);
                 if (operation === op)
@@ -438,10 +441,19 @@ export function createController() {
                 return;
             }
             if (outcome === 'confirm') {
+                const texts = decision.parts.map(part => {
+                    try {
+                        return new TextDecoder('utf-8', {fatal: true}).decode(part.bytes);
+                    } catch {
+                        return null;
+                    }
+                });
+                const redactedText = hinted ? redactPasswordManagerTexts(texts) : scan.redactedText;
+                const ruleIds = hinted ? [...scan.ruleIds, 'password-manager'] : scan.ruleIds;
                 dialogOpen = true;
                 let choice = 'cancel';
                 try {
-                    choice = await askDetection(scan.ruleIds, typeof scan.redactedText === 'string');
+                    choice = await askDetection(ruleIds, typeof redactedText === 'string');
                 } finally {
                     dialogOpen = false;
                 }
@@ -464,7 +476,7 @@ export function createController() {
                     return;
                 }
                 if (action === 'redact') {
-                    const redacted = await installRedactedPaste(op, scan.redactedText);
+                    const redacted = await installRedactedPaste(op, redactedText);
                     if (!operationAlive(op))
                         return;
                     if (!redacted) {

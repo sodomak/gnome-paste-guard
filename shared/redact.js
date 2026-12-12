@@ -11,6 +11,16 @@ function needlesFrom(matches) {
         .sort((left, right) => right.length - left.length);
 }
 
+export function redactPasswordManagerTexts(texts) {
+    if (!Array.isArray(texts) || texts.length === 0)
+        return null;
+    if (texts.some(text => typeof text !== 'string'))
+        return null;
+    if (!texts.some(text => text.length > 0))
+        return null;
+    return REDACTED_MARKER;
+}
+
 export function redactText(text, matches) {
     if (typeof text !== 'string')
         return null;

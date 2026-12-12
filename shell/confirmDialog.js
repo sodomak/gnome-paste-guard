@@ -104,10 +104,15 @@ function openDialog({title, description, choices}) {
 
 export function askDetection(ruleIds, allowRedact) {
     const rules = describeRules(ruleIds);
-    const listed = rules.length > 0 ? rules.join(', ') : _('a secret pattern');
-    const description = allowRedact
-        ? _('Paste redacted replaces each detected value with %s and pastes that text. It also replaces the clipboard. Paste anyway sends the clipboard unchanged. Cancel leaves it unchanged.').replace('%s', REDACTED_MARKER)
-        : _('Paste anyway sends this clipboard to the focused window once. Cancel leaves it unchanged.');
+    const passwordManager = rules.includes('password-manager');
+    const listed = rules.length > 0
+        ? rules.map(rule => rule === 'password-manager' ? _('password manager') : rule).join(', ')
+        : _('a secret pattern');
+    const description = passwordManager && allowRedact
+        ? _('Paste redacted replaces the clipboard text with %s and pastes that. Paste anyway sends the password unchanged. Cancel leaves it unchanged.').replace('%s', REDACTED_MARKER)
+        : allowRedact
+            ? _('Paste redacted replaces each detected value with %s and pastes that text. It also replaces the clipboard. Paste anyway sends the clipboard unchanged. Cancel leaves it unchanged.').replace('%s', REDACTED_MARKER)
+            : _('Paste anyway sends this clipboard to the focused window once. Cancel leaves it unchanged.');
     const choices = [
         {id: 'cancel', label: _('Cancel'), default: true},
     ];

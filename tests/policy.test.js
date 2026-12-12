@@ -6,7 +6,7 @@ import test from 'node:test';
 
 import {clampSuspendUntil, clampTimeoutSeconds} from '../shared/limits.js';
 import {fingerprintParts, sha256Hex} from '../shared/sha256.js';
-import {classifyMime, classifyOffers} from '../shared/mime.js';
+import {classifyMime, classifyOffers, hasPasswordManagerHint} from '../shared/mime.js';
 import {interpretReport} from '../shared/report.js';
 import {buildScanArgv, buildScanCommand, commandContainsPayload} from '../shared/command.js';
 import {describeStatus, isOperational} from '../shared/status.js';
@@ -17,8 +17,8 @@ import {
     isReservedReplayAccelerator,
     parseAccelerator,
 } from '../shared/accelerator.js';
-import {contextStillValid, decideConfirmation, decideInspection, decideScanResult} from '../shared/decision.js';
-import {REDACTED_MARKER, redactOffers, redactText} from '../shared/redact.js';
+import {contextStillValid, decideConfirmation, decideInspection, decidePrompt, decideScanResult} from '../shared/decision.js';
+import {REDACTED_MARKER, redactOffers, redactPasswordManagerTexts, redactText} from '../shared/redact.js';
 
 test('sha256 matches the platform implementation', () => {
     for (const value of ['', 'abc', 'hello paste guard', 'a'.repeat(1000)]) {
@@ -66,6 +66,7 @@ test('mime classification separates text, files, and unknown offers', () => {
     assert.equal(classifyMime('image/png'), 'non-text');
     assert.equal(classifyMime('x-special/gnome-copied-files'), 'non-text');
     assert.equal(classifyMime('application/octet-stream'), 'unknown');
+    assert.equal(classifyMime('x-kde-passwordManagerHint'), 'non-text');
 
     assert.equal(classifyOffers([]).kind, 'empty');
     assert.equal(classifyOffers(['image/png']).kind, 'non-text');
@@ -74,6 +75,7 @@ test('mime classification separates text, files, and unknown offers', () => {
     assert.deepEqual(mixed.textual, ['text/html', 'text/plain']);
     assert.equal(classifyOffers(['image/png', 'application/octet-stream']).kind, 'ambiguous');
     assert.equal(classifyOffers(['text/plain', 'application/x-unknown']).kind, 'ambiguous');
+    assert.equal(classifyOffers(['text/plain;charset=utf-8', 'text/plain', 'x-kde-passwordManagerHint']).kind, 'text');
 });
 
 test('inspection fails closed for unread, oversized, or ambiguous text', () => {
@@ -120,6 +122,13 @@ test('a clean sibling does not authorize a changed clipboard or window', () => {
     assert.equal(decideScanResult('clean'), 'replay');
     assert.equal(decideScanResult('detection'), 'confirm');
     assert.equal(decideScanResult('failure'), 'fail');
+    assert.equal(decidePrompt({scanClass: 'clean', passwordHint: false}), 'replay');
+    assert.equal(decidePrompt({scanClass: 'clean', passwordHint: true}), 'confirm');
+    assert.equal(decidePrompt({scanClass: 'detection', passwordHint: true}), 'confirm');
+    assert.equal(decidePrompt({scanClass: 'failure', passwordHint: true}), 'fail');
+    const hinted = classifyOffers(['text/plain', 'x-kde-passwordManagerHint']);
+    assert.equal(hasPasswordManagerHint(hinted), true);
+    assert.equal(hasPasswordManagerHint(classifyOffers(['text/plain'])), false);
     assert.equal(decideConfirmation({choice: 'replay', contextOk: true}), 'replay');
     assert.equal(decideConfirmation({choice: 'redact', contextOk: true}), 'redact');
     assert.equal(decideConfirmation({choice: 'replay', contextOk: false}), 'cancel');
@@ -240,6 +249,9 @@ test('redaction replaces every detected value and keeps the surrounding text', (
     assert.equal(redactText('short and shorter', ['short', 'shorter']), `${REDACTED_MARKER} and ${REDACTED_MARKER}`);
     assert.equal(redactText('nothing', ['abc']), null);
     assert.equal(redactText(REDACTED_MARKER, [REDACTED_MARKER]), null);
+    assert.equal(redactPasswordManagerTexts(['secret-value', 'secret-value']), REDACTED_MARKER);
+    assert.equal(redactPasswordManagerTexts(['']), null);
+    assert.equal(JSON.stringify(redactPasswordManagerTexts(['secret-value'])).includes('secret-value'), false);
 
     const report = JSON.stringify([{Match: 'SECRET', RuleID: 'generic-api-key', Secret: 'SECRET'}]);
     assert.equal(redactOffers(

@@ -57,7 +57,7 @@ In the Extensions application, use the gear icon on Paste Guard.
 - **Scanner timeout** is 3 seconds. The allowed range is 1 to 10.
 - **15 minutes**, **1 hour**, and **4 hours** suspend interception until that time. **Resume now** turns it back on. Four hours is the maximum.
 
-The warning icon in the top bar stays visible while protection is off, suspended, still starting, or not fully registered. It disappears only when the self-test has passed and every shortcut you set is registered. A clean paste then goes through with no dialog. A detection shows **Cancel**, **Paste redacted**, and **Paste anyway**. **Cancel** is the default, and Escape cancels too. **Paste redacted** replaces each detected value with `<REDACTED>`.
+The warning icon in the top bar stays visible while protection is off, suspended, still starting, or not fully registered. It disappears only when the self-test has passed and every shortcut you set is registered. A clean paste then goes through with no dialog. A Gitleaks detection, or a clipboard marked by a password manager such as KeePassXC, shows **Cancel**, **Paste redacted**, and **Paste anyway**. **Cancel** is the default, and Escape cancels too. **Paste redacted** replaces each detected value with `<REDACTED>`. For a password-manager copy it replaces the clipboard text with `<REDACTED>`.
 
 ## Uninstall
 
