@@ -309,15 +309,29 @@ export function createController() {
         return false;
     }
 
-    async function showFailure(op, reason) {
+    async function offerUnverifiedPaste(op, reason) {
         if (!operationAlive(op))
             return;
         dialogOpen = true;
+        let choice = 'cancel';
         try {
-            await reportFailure(reason);
+            choice = await reportFailure(reason);
         } finally {
             dialogOpen = false;
         }
+        if (!operationAlive(op) || choice !== 'replay') {
+            if (operation === op)
+                clearOperation();
+            return;
+        }
+        op.replayed = false;
+        const sent = await replay(op);
+        if (!operationAlive(op))
+            return;
+        if (!sent)
+            await offerUnverifiedPaste(op, 'replay-failed');
+        else if (operation === op)
+            clearOperation();
     }
 
     async function installRedactedPaste(op, expected) {
@@ -414,17 +428,13 @@ export function createController() {
         const decision = decideInspection(offer);
         if (decision.action === 'fail') {
             releaseGrab();
-            await showFailure(op, decision.reason);
-            if (operation === op)
-                clearOperation();
+            await offerUnverifiedPaste(op, decision.reason);
             return;
         }
         if (decision.action === 'scan') {
             if (scannerState !== 'passed') {
                 releaseGrab();
-                await showFailure(op, scannerState === 'pending' ? 'scanner-pending' : 'scanner-failed');
-                if (operation === op)
-                    clearOperation();
+                await offerUnverifiedPaste(op, scannerState === 'pending' ? 'scanner-pending' : 'scanner-failed');
                 return;
             }
             const fingerprint = fingerprintParts(decision.parts);
@@ -435,9 +445,7 @@ export function createController() {
             const hinted = hasPasswordManagerHint(offer.classification);
             const outcome = decidePrompt({scanClass: scan.class, passwordHint: hinted});
             if (outcome === 'fail') {
-                await showFailure(op, scan.reason);
-                if (operation === op)
-                    clearOperation();
+                await offerUnverifiedPaste(op, scan.reason);
                 return;
             }
             if (outcome === 'confirm') {
@@ -480,14 +488,12 @@ export function createController() {
                     if (!operationAlive(op))
                         return;
                     if (!redacted) {
-                        await showFailure(op, 'redact-failed');
-                        if (operation === op)
-                            clearOperation();
+                        await offerUnverifiedPaste(op, 'redact-failed');
                         return;
                     }
                     if (!await replay(op))
-                        await showFailure(op, 'replay-failed');
-                    if (operation === op)
+                        await offerUnverifiedPaste(op, 'replay-failed');
+                    else if (operation === op)
                         clearOperation();
                     return;
                 }
@@ -496,14 +502,12 @@ export function createController() {
             if (!operationAlive(op))
                 return;
             if (!same) {
-                await showFailure(op, 'changed');
-                if (operation === op)
-                    clearOperation();
+                await offerUnverifiedPaste(op, 'changed');
                 return;
             }
             if (!await replay(op))
-                await showFailure(op, 'replay-failed');
-            if (operation === op)
+                await offerUnverifiedPaste(op, 'replay-failed');
+            else if (operation === op)
                 clearOperation();
             return;
         }
@@ -526,14 +530,12 @@ export function createController() {
             again.classification.kind !== 'ambiguous';
         const now = snapshot();
         if (!unchanged || now.windowId !== op.windowId || now.workspaceIndex !== op.workspaceIndex) {
-            await showFailure(op, 'changed');
-            if (operation === op)
-                clearOperation();
+            await offerUnverifiedPaste(op, 'changed');
             return;
         }
         if (!await replay(op))
-            await showFailure(op, 'replay-failed');
-        if (operation === op)
+            await offerUnverifiedPaste(op, 'replay-failed');
+        else if (operation === op)
             clearOperation();
     }
 

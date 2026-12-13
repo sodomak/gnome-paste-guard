@@ -86,7 +86,7 @@ Suspension cannot be longer than four hours.
 
 A warning icon stays in the top bar until protection is operational. Operational means the switch is on, protection is not suspended, the Gitleaks self-test passed, and every shortcut you saved is registered. The icon is hidden only in that state.
 
-After that, a clean clipboard pastes with no dialog. A Gitleaks detection, or a clipboard marked by a password manager such as KeePassXC, shows **Cancel**, **Paste redacted**, and **Paste anyway**. **Cancel** is the default. Escape cancels. **Paste redacted** replaces each detected value with `<REDACTED>` and pastes that text. For a password-manager copy it replaces the clipboard text with `<REDACTED>`. A failed check shows **Cancel** only, and the paste is not sent.
+After that, a clean clipboard pastes with no dialog. A Gitleaks detection, or a clipboard marked by a password manager such as KeePassXC, shows **Cancel**, **Paste redacted**, and **Paste anyway**. **Cancel** is the default. Escape cancels. **Paste redacted** replaces each detected value with `<REDACTED>` and pastes that text. For a password-manager copy it replaces the clipboard text with `<REDACTED>`. A check that cannot finish shows **Cancel** and **Paste anyway**. **Cancel** is the default. **Paste anyway** sends the clipboard once.
 
 ## Uninstall
 

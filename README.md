@@ -1,6 +1,6 @@
 # Paste Guard
 
-Paste Guard checks clipboard text on this computer before the paste shortcuts you configure. It runs on GNOME Shell 51 on Wayland and scans with the local Gitleaks program. A clean scan pastes. A detection offers Cancel, Paste redacted, and Paste anyway. A failed check does not paste. Clipboard text is not sent over the network.
+Paste Guard checks clipboard text on this computer before the paste shortcuts you configure. It runs on GNOME Shell 51 on Wayland and scans with the local Gitleaks program. A clean scan pastes. A detection offers Cancel, Paste redacted, and Paste anyway. A check that cannot finish offers Cancel and Paste anyway. Cancel is the default. Clipboard text is not sent over the network.
 
 No paste shortcut is intercepted until you set one in the extension preferences. The panel icon stays visible until the Gitleaks self-test has passed and every shortcut you set is registered.
 

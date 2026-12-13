@@ -50,7 +50,7 @@ export function classifyOffers(mimes) {
     let kind = 'non-text';
     if (textual.length === 0 && nonText.length === 0 && unknown.length === 0)
         kind = 'empty';
-    else if (unknown.length > 0)
+    else if (unknown.length > 0 && textual.length === 0)
         kind = 'ambiguous';
     else if (textual.length > 0)
         kind = 'text';

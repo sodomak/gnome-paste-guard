@@ -74,7 +74,7 @@ test('mime classification separates text, files, and unknown offers', () => {
     assert.equal(mixed.kind, 'text');
     assert.deepEqual(mixed.textual, ['text/html', 'text/plain']);
     assert.equal(classifyOffers(['image/png', 'application/octet-stream']).kind, 'ambiguous');
-    assert.equal(classifyOffers(['text/plain', 'application/x-unknown']).kind, 'ambiguous');
+    assert.equal(classifyOffers(['text/plain', 'application/x-unknown']).kind, 'text');
     assert.equal(classifyOffers(['text/plain;charset=utf-8', 'text/plain', 'x-kde-passwordManagerHint']).kind, 'text');
 });
 
@@ -100,6 +100,10 @@ test('inspection fails closed for unread, oversized, or ambiguous text', () => {
     assert.equal(decideInspection({
         classification: classifyOffers(['text/plain', 'application/octet-stream']),
         reads: [{mime: 'text/plain', ok: true, bytes: plain}],
+    }).action, 'scan');
+    assert.equal(decideInspection({
+        classification: classifyOffers(['application/octet-stream']),
+        reads: [],
     }).reason, 'ambiguous-offer');
     assert.equal(decideInspection({
         classification: classifyOffers(['text/plain']),

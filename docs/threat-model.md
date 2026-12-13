@@ -30,7 +30,7 @@ The extension trusts the GNOME Shell process it runs in and the `gitleaks` and `
 
 ## Fail closed
 
-Text is pasted only after a clean report for every textual offer, after Paste redacted replaces each detected match with `<REDACTED>`, or after an explicit Paste anyway for one detection of those same bytes. A clipboard that carries `x-kde-passwordManagerHint` is not treated as clean: Paste Guard asks first, and Paste redacted replaces that clipboard text with `<REDACTED>`. Images, audio, video, and the known file offers pass through only when no textual or unknown offer is present. Any other uncertainty cancels the paste.
+Text is pasted only after a clean report for every textual offer, after Paste redacted replaces each detected match with `<REDACTED>`, or after an explicit Paste anyway for one detection of those same bytes. A clipboard that carries `x-kde-passwordManagerHint` is not treated as clean: Paste Guard asks first, and Paste redacted replaces that clipboard text with `<REDACTED>`. An unknown offer next to text is not scanned and does not cancel that text. An unknown offer with no text, a failed scan, or any other unfinished check asks first. **Cancel** is the default. **Paste anyway** sends that clipboard once. Images, audio, video, and the known file offers pass through only when no textual offer is present.
 
 Operational status is separate from the enabled switch. The panel icon stays
 visible until the self-test has passed and every configured shortcut has been

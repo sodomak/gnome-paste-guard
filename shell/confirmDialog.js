@@ -15,19 +15,21 @@ let settle = null;
 function failureDescription(reason) {
     switch (reason) {
     case 'timeout':
-        return _('The check timed out. The paste was not sent.');
+        return _('The check timed out.');
     case 'oversized-offer':
-        return _('The clipboard text is larger than Paste Guard can check. The paste was not sent.');
+        return _('The clipboard text is larger than Paste Guard can check.');
     case 'ambiguous-offer':
-        return _('The clipboard includes an offer Paste Guard cannot classify. The paste was not sent.');
+        return _('The clipboard includes an offer Paste Guard cannot check.');
     case 'unreadable-offer':
-        return _('A clipboard offer could not be read completely. The paste was not sent.');
+        return _('A clipboard offer could not be read completely.');
     case 'changed':
-        return _('The clipboard or the focused window changed during the check. The paste was not sent.');
+        return _('The clipboard or the focused window changed during the check.');
     case 'redact-failed':
-        return _('The detected text could not be replaced safely. The paste was not sent.');
+        return _('The detected text could not be replaced safely.');
+    case 'replay-failed':
+        return _('The paste could not be delivered.');
     default:
-        return _('The scanner did not return a trustworthy result. The paste was not sent.');
+        return _('The check did not finish.');
     }
 }
 
@@ -128,8 +130,11 @@ export function askDetection(ruleIds, allowRedact) {
 
 export function reportFailure(reason) {
     return openDialog({
-        title: _('Paste was not sent'),
-        description: failureDescription(reason),
-        choices: [{id: 'cancel', label: _('Cancel'), default: true}],
+        title: _('Paste Guard could not check this clipboard'),
+        description: `${failureDescription(reason)} ${_('Paste anyway sends the clipboard once. Cancel leaves it unchanged.')}`,
+        choices: [
+            {id: 'cancel', label: _('Cancel'), default: true},
+            {id: 'replay', label: _('Paste anyway'), destructive: true},
+        ],
     });
 }
